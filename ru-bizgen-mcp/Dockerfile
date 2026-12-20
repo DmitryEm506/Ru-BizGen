@@ -33,6 +33,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /work/ru-bizgen-mcp/build/install/ru-bizgen-mcp /app
 
+# Дистрибутив остаётся у root. Для запуска JVM достаточно чтения и исполнения.
+RUN groupadd --gid 10001 bizgen \
+    && useradd --uid 10001 --gid 10001 --no-create-home --no-log-init \
+        --shell /usr/sbin/nologin bizgen
+USER 10001:10001
+
 EXPOSE 8081
 ENTRYPOINT ["/app/bin/ru-bizgen-mcp"]
 CMD ["--host=0.0.0.0", "--port=8081"]

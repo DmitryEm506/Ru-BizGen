@@ -46,14 +46,16 @@ IDE. В нём лежат только ваши предпочтения:
 
 ## MCP-сервер
 
-`ru-bizgen-mcp` — отдельный исполняемый файл, который запускаете вы сами. Он использует то же ядро
-генерации и так же никуда не ходит: ни телеметрии, ни исходящих запросов.
+`ru-bizgen-mcp` запускается отдельно от плагина. Сервер генерирует значения на своей машине без запросов
+к внешним сервисам и возвращает ответ подключённому MCP-клиенту. Телеметрии нет. Сервер не записывает
+журнал запросов на диск и не сохраняет сгенерированные значения между вызовами. Клиент может сохранить
+ответ или передать его дальше, например внешней модели. Это зависит от настроек и политики клиента.
 
-Сервер принимает входящие HTTP-соединения. По умолчанию он слушает `127.0.0.1:8081`, то есть доступен
-только с вашей машины. Запуск с `--host=0.0.0.0` (в том числе в конфигурации Docker из репозитория)
-открывает его на всех сетевых интерфейсах — за сетевую доступность в этом случае отвечает тот, кто
-его так запустил. Сервер не ведёт журнал запросов с сохранением на диск и не хранит состояние между
-вызовами.
+При прямом запуске сервер по умолчанию слушает `127.0.0.1:8081` на хосте. В Docker сервер слушает
+`0.0.0.0:8081` внутри контейнера. Локальный пример Docker и стандартная конфигурация Compose публикуют
+порт на хосте по адресу `127.0.0.1:8081`. Если выбрать сетевой адрес хоста, к серверу могут получить
+доступ другие машины. Встроенной аутентификации нет. Ограничить доступ должен тот, кто запускает сервер.
+См. [настройки и ограничения Docker](README.md#локальный-запуск-через-compose).
 
 ## Что вне нашего контроля
 
@@ -120,14 +122,16 @@ system like any other copied text.
 
 ## MCP server
 
-`ru-bizgen-mcp` is a separate executable that you launch yourself. It uses the same generation core
-and likewise makes no outbound calls and collects no telemetry.
+`ru-bizgen-mcp` runs separately from the plugin. It generates values on the server machine without
+calling external services and returns the result to the connected MCP client. The server collects no
+telemetry, does not write a request log to disk and does not retain generated values between calls.
+The client may store the response or forward it to an external model, depending on its settings and policies.
 
-The server accepts incoming HTTP connections. By default it listens on `127.0.0.1:8081`, reachable
-only from your own machine. Running it with `--host=0.0.0.0` (including the Docker configuration in
-this repository) exposes it on all network interfaces — in that case network exposure is the
-responsibility of whoever started it that way. The server does not write a request log to disk and
-keeps no state between calls.
+When run directly, the server listens on `127.0.0.1:8081` on the host by default. In Docker, it listens
+on `0.0.0.0:8081` inside the container. The local Docker example and the default Compose configuration
+publish the port on `127.0.0.1:8081` on the host. Choosing a network address on the host may allow
+other machines to connect. The server has no built-in authentication. The operator is responsible for
+restricting access. See [Docker configuration and limitations](README.md#локальный-запуск-через-compose).
 
 ## Outside our control
 

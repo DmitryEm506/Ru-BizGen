@@ -6,11 +6,15 @@
 
 [Действующие требования](specs/russian-bank-details/spec.md) · [Решение](changes/archive/2026-12-20-correct-russian-bank-details/design.md) · [Схема](changes/archive/2026-12-20-correct-russian-bank-details/infographic.md) · [Задачи](changes/archive/2026-12-20-correct-russian-bank-details/tasks.md) · [Ревью](changes/archive/2026-12-20-correct-russian-bank-details/review.md)
 
-**02 · Реализовано и проверено локально.** MCP проверяет точное значение `count` и выдаёт пакеты до 1000 значений с учётом размеров справочников. В README добавлен [навык установки](../skills/setup-ru-bizgen-mcp/SKILL.md). После слияния в `dev` остаётся проверить публичную ссылку из стороннего проекта и вызов из клиента.
+**02 · [PR #142](https://github.com/DmitryEm506/Ru-BizGen/pull/142) включён в `dev`.** MCP проверяет точное значение `count` и выдаёт пакеты до 1000 значений с учётом размеров справочников. Все четыре файла [навыка установки](../skills/setup-ru-bizgen-mcp/SKILL.md) доступны по публичной ссылке из `dev` и сверены с ревизией `4ad34f5`. Полный запуск из стороннего проекта по ссылке на `dev` и вызов из подключённого клиента не подтверждены.
 
 [Пакеты](specs/mcp-batches/spec.md) · [Установка](specs/mcp-setup/spec.md) · [Решение](changes/archive/2026-12-20-validate-mcp-batches/design.md) · [Схема](changes/archive/2026-12-20-validate-mcp-batches/infographic.md) · [Задачи](changes/archive/2026-12-20-validate-mcp-batches/tasks.md) · [Ревью](changes/archive/2026-12-20-validate-mcp-batches/review.md)
 
-Далее по плану — **03 · `restrict-local-mcp`**. В последнем столбце указаны только содержательные зависимости.
+**03 · Реализовано и проверено локально.** Docker и Compose публикуют порт в локальных примерах на `127.0.0.1`. JVM в контейнере работает с UID 10001. Для доступа из сети нужно явно задать `MCP_BIND_ADDRESS` и ограничить круг клиентов. Порт 8081 на хосте был занят. Стандартная привязка проверена до старта, HTTP и MCP в Compose проверены через 19081.
+
+[Установка и запуск](specs/mcp-setup/spec.md) · [Решение](changes/archive/2026-12-20-restrict-local-mcp/design.md) · [Схема](changes/archive/2026-12-20-restrict-local-mcp/infographic.md) · [Задачи](changes/archive/2026-12-20-restrict-local-mcp/tasks.md) · [Ревью](changes/archive/2026-12-20-restrict-local-mcp/review.md)
+
+Далее по плану — **04 · `stabilize-generator-tests`**. В последнем столбце указаны только содержательные зависимости.
 
 Активные предложения и дельты требований лежат в `sdd/changes/<id>/`. После согласования идут проектирование, задачи, реализация, ревью и архивация. При архивации принятые требования попадают в `sdd/specs/<capability>/spec.md`, материалы изменения — в `sdd/changes/archive/`. План служит указателем. Новое поведение фиксируется в требованиях каждого изменения.
 
@@ -20,7 +24,7 @@
 |---|---|---|---|---|
 | 01 | 1, 2, часть 7 | [`correct-russian-bank-details`](changes/archive/2026-12-20-correct-russian-bank-details/proposal.md) | IBAN сохраняет БИК и счёт, коррсчёт согласован с БИК. Проходят эталон SWIFT, проверка ключа и дистанции в 130 вызовов. | — |
 | 02 | 3, 4 | [`validate-mcp-batches`](changes/archive/2026-12-20-validate-mcp-batches/proposal.md) | Проверить через HTTP 1000 уникальных UUID, 6 стран, пределы словарей и ошибку на 1001. Значение по умолчанию применяется при отсутствии count. Проверить дробь, строку, null, переполнение, объект, массив, дубли и partial. Отделить размер пакета от вероятности повторов. Проверить запуск по ссылке из README, настройку Codex, Claude Code и Cursor, пакет из трёх UUID, повторный запуск и откат. | — |
-| 03 | 11 | `restrict-local-mcp` | Локальные примеры Docker и Compose публикуют порт только на loopback. Проверить UID без прав root, запуск и /health, описать явную сетевую настройку и границу ответственности MCP-клиента. | — |
+| 03 | 11 | [`restrict-local-mcp`](changes/archive/2026-12-20-restrict-local-mcp/proposal.md) | Локальные примеры Docker и Compose публикуют порт только на loopback. Проверить UID без прав root, запуск и /health, описать явную сетевую настройку и границу ответственности MCP-клиента. | — |
 
 ## 2. Доверие к проверкам
 
