@@ -23,33 +23,6 @@ internal abstract class GeneratorBaseTest<T : Any>(protected val generator: Gene
     }
   }
 
-  @Test
-  protected fun `Should return unique values on distance`() {
-    var (source, duplicates) = findSourceAndDuplicates(generator, generator.uniqueDistance)
-    // Сделано намеренно, так как вероятность, что данные будут всегда (100%) уникальными не может быть.
-    // Если данные не уникальные при двух попытках подряд - явно что-то пошло не по плану, как раз будет "стрелять" тест
-    // Для проверки именно дистанции уникальности есть отдельная группа тестов
-    if (duplicates.isNotEmpty()) {
-      with(findSourceAndDuplicates(generator, generator.uniqueDistance)) { source = this.first; duplicates = this.second }
-    }
-
-    if (duplicates.isNotEmpty()) {
-      error(
-        buildString {
-          appendLine("Found duplicates in generated values!")
-          appendLine()
-          appendLine("Duplicates:")
-          duplicates.forEach { (value, occurrences) ->
-            appendLine("  '$value' occurred ${occurrences.size} times")
-          }
-          appendLine()
-          appendLine("Full sequence:")
-          source.forEach { appendLine("  $it") }
-        }
-      )
-    }
-  }
-
   /**
    * Тестирование генератора на дистанции. Тестируется значение, которое будет вставляться в буфер обмена.
    *
@@ -74,16 +47,6 @@ internal abstract class GeneratorBaseTest<T : Any>(protected val generator: Gene
    */
   protected fun testsOnDistanceToEditor(count: Int = generator.uniqueDistance, test: (String) -> Unit): Iterable<DynamicTest> {
     return generator.repeatsTestsToEditor(count, test)
-  }
-
-  private fun findSourceAndDuplicates(generator: Generator<T>, uniqDistance: Int): Pair<List<String>, Map<String, List<String>>> {
-    val source = List(uniqDistance) { generator.generate().toEditor }
-
-    val duplicates = source
-      .groupBy { it }
-      .filter { it.value.size > 1 }
-
-    return (source to duplicates)
   }
 
   protected companion object {
