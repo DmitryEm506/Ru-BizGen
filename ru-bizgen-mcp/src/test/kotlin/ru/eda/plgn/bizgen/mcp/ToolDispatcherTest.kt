@@ -5,7 +5,6 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.intOrNull
@@ -18,11 +17,13 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import ru.eda.plgn.bizgen.core.generator.DictionaryGenerator
 import ru.eda.plgn.bizgen.core.generator.Generator
 import ru.eda.plgn.bizgen.core.generator.GeneratorResult
 import ru.eda.plgn.bizgen.core.generator_info.GeneratorCategory
 import ru.eda.plgn.bizgen.core.generator_info.GeneratorInfo
 import ru.eda.plgn.bizgen.core.generator_info.GeneratorInfoProvider
+import java.util.concurrent.Executors
 
 /**
  * Тесты [ToolDispatcher].
@@ -105,24 +106,38 @@ internal class ToolDispatcherTest {
     }
   }
 
-  @Nested
-  @DisplayName("10.3 count > uniqueDistance")
-  inner class UniqueDistanceCases {
+  @Test
+  @DisplayName("Пакет больше дистанции сохраняет порядок первых вхождений")
+  internal fun repeatedValues() {
+    val source = listOf("A", "A", "B", "A", "C")
+    var calls = 0
+    val info = testGeneratorInfo { source[calls++] }
+    val result = ToolDispatcher.execute(info.category, TypeKeyResolver.resolve(info), 3, listOf(info))
+    assertEquals(5, calls)
+    assertEquals("A\nB\nC", (result.content.single() as TextContent).text)
+    val data = checkNotNull(result.structuredContent).jsonObject
+    assertEquals(listOf("A", "B", "C"), data.getValue("values").jsonArray.map { it.jsonPrimitive.content })
+    assertEquals("false", data.getValue("partial").toString())
+    assertEquals("3", data.getValue("count").toString())
+    assertEquals("3", data.getValue("requestedCount").toString())
+  }
 
-    @Test
-    internal fun `Should return isError true when count exceeds uniqueDistance`() {
-      val info = infos.first { it.id.startsWith("Bik_") }
-      val uniqueDistance = info.generator.uniqueDistance
-      val result = ToolDispatcher.execute(
-        info.category, TypeKeyResolver.resolve(info),
-        count = uniqueDistance + 1, infos = infos,
-      )
-
-      result.isError shouldBe true
-      val text = (result.content.first() as TextContent).text
-      text shouldContain "uniqueDistance"
-      text shouldContain uniqueDistance.toString()
+  @Test
+  @DisplayName("Одновременные полные выборки не меняют общий снимок")
+  internal fun concurrentDictionaries() {
+    val info = infos.single { TypeKeyResolver.resolve(it) == "oktmo8" }
+    val dictionary = info.generator as DictionaryGenerator
+    val original = dictionary.distinctValues.toList()
+    Executors.newFixedThreadPool(4).use { pool ->
+      val requests = List(8) {
+        pool.submit<List<String>> {
+          val response = ToolDispatcher.execute(info.category, "oktmo8", original.size, infos)
+          checkNotNull(response.structuredContent).jsonObject.getValue("values").jsonArray.map { it.jsonPrimitive.content }
+        }
+      }
+      requests.forEach { assertEquals(original.toSet(), it.get().toSet()) }
     }
+    assertEquals(original, dictionary.distinctValues)
   }
 
   @Nested
@@ -139,7 +154,7 @@ internal class ToolDispatcherTest {
 
       result.isError shouldBe true
       val text = (result.content.first() as TextContent).text
-      text shouldContain "максимум"
+      text shouldContain "count"
       text shouldContain ToolDispatcher.MAX_COUNT.toString()
     }
   }
@@ -232,7 +247,11 @@ internal class ToolDispatcherTest {
 
     @Test
     internal fun `Should return partial true for low entropy generator`() {
-      val lowEntropyInfo = constantGeneratorInfo()
+      var calls = 0
+      val lowEntropyInfo = testGeneratorInfo {
+        calls++
+        "A"
+      }
       val allInfos = infos + lowEntropyInfo
       val typeKey = TypeKeyResolver.resolve(lowEntropyInfo)
 
@@ -244,8 +263,12 @@ internal class ToolDispatcherTest {
       val structured = result.structuredContent
       structured shouldNotBe null
 
-      structured!!.jsonObject["partial"]?.jsonPrimitive?.content shouldBe "true"
-      structured.jsonObject["count"]!!.jsonPrimitive.intOrNull shouldBe 1
+      assertEquals(15, calls)
+      assertEquals("A", (result.content.single() as TextContent).text)
+      assertEquals("5", structured!!.jsonObject.getValue("requestedCount").toString())
+      assertEquals("A", structured.jsonObject.getValue("values").jsonArray.single().jsonPrimitive.content)
+      assertEquals("true", structured.jsonObject.getValue("partial").jsonPrimitive.content)
+      assertEquals(1, structured.jsonObject.getValue("count").jsonPrimitive.intOrNull)
     }
   }
 
@@ -283,7 +306,7 @@ internal class ToolDispatcherTest {
     }
   }
 
-  private fun constantGeneratorInfo(): GeneratorInfo<String> =
+  private fun testGeneratorInfo(next: () -> String): GeneratorInfo<String> =
     object : GeneratorInfo<String> {
       override val id: String = "ConstantGen_aabbccdd-1111-2222-3333-444455556666"
       override val name: String = "Constant Generator"
@@ -291,8 +314,8 @@ internal class ToolDispatcherTest {
       override val detailedDescription: String = "Always returns the same value"
       override val example: String = "CONST"
       override val generator: Generator<String> = object : Generator<String> {
-        override val uniqueDistance: Int = 130
-        override fun generate(): GeneratorResult<String> = GeneratorResult("CONST", "CONST")
+        override val uniqueDistance: Int = 1
+        override fun generate(): GeneratorResult<String> = next().let { GeneratorResult(it, it) }
       }
     }
 

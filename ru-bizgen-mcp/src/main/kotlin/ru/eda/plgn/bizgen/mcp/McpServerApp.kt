@@ -1,6 +1,7 @@
 package ru.eda.plgn.bizgen.mcp
 
 import io.ktor.http.ContentType
+import io.ktor.server.application.install
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import io.ktor.server.response.respondText
@@ -18,8 +19,6 @@ import io.modelcontextprotocol.kotlin.sdk.types.ToolAnnotations
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import org.slf4j.LoggerFactory
@@ -51,9 +50,7 @@ fun main(args: Array<String>) {
   logger.info("Запуск ru-bizgen MCP-сервера на основе версии плагина {} на {}:{}", version, host, port)
   logger.info("Зарегистрировано категорийных тулов: {} ({} генераторов)", infos.map { it.category }.distinct().size, infos.size)
 
-  val server = createBizGenServer(version, infos)
-
-  startStreamableHttpServer(server, host, port)
+  bizGenHttpServer(host, port, infos, version).start(wait = true)
 }
 
 private fun createBizGenServer(version: String, infos: List<GeneratorInfo<*>>): Server = Server(
@@ -110,7 +107,7 @@ private fun handleCategoryToolCall(
 ): CallToolResult {
   val arguments = request.arguments
 
-  val type = arguments?.get("type")?.jsonPrimitive?.content
+  val type = (arguments?.get("type") as? JsonPrimitive)?.content
   if (type.isNullOrBlank()) {
     return CallToolResult(
       content = listOf(
@@ -123,7 +120,7 @@ private fun handleCategoryToolCall(
     )
   }
 
-  val count = arguments["count"]?.jsonPrimitive?.intOrNull ?: 1
+  val count = parseCount(arguments["count"]) ?: return ToolDispatcher.invalidCount()
   return ToolDispatcher.execute(category, type, count, allInfos)
 }
 
@@ -152,7 +149,8 @@ private fun buildCategoryInputSchema(categoryInfos: List<GeneratorInfo<*>>): Too
 
   val enumDescriptions = categoryInfos.joinToString("\n\n") { info ->
     val typeKey = TypeKeyResolver.resolve(info)
-    "$typeKey: ${info.detailedDescription} (пример: ${info.example})"
+    val limit = ToolDispatcher.dictionaryLimit(info)?.let { " Максимум для count — $it." }.orEmpty()
+    "$typeKey: ${info.detailedDescription} (пример: ${info.example})$limit"
   }
 
   return ToolSchema(
@@ -218,18 +216,24 @@ private fun categoryOutputSchema(): ToolSchema = ToolSchema(
   required = listOf("type", "count", "values", "requestedCount", "partial"),
 )
 
-private fun startStreamableHttpServer(server: Server, host: String, port: Int) {
-  embeddedServer(factory = Netty, host = host, port = port) {
-    mcpStreamableHttp { server }
-    routing {
-      get("/health") {
-        call.respondText(
-          """{"status":"UP"}""",
-          contentType = ContentType.Application.Json,
-        )
-      }
+/** Создаёт сервер с общими маршрутами для приложения и проверок через HTTP. */
+internal fun bizGenHttpServer(
+  host: String,
+  port: Int,
+  infos: List<GeneratorInfo<*>>,
+  version: String,
+) = embeddedServer(factory = Netty, host = host, port = port) {
+  val server = createBizGenServer(version, infos)
+  install(ExactCount)
+  mcpStreamableHttp { server }
+  routing {
+    get("/health") {
+      call.respondText(
+        """{"status":"UP"}""",
+        contentType = ContentType.Application.Json,
+      )
     }
-  }.start(wait = true)
+  }
 }
 
 private fun mcpVersion(): String =

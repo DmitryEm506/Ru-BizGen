@@ -1,20 +1,26 @@
 package ru.eda.plgn.bizgen.core.generator.impl
 
+import ru.eda.plgn.bizgen.core.generator.DictionaryGenerator
 import ru.eda.plgn.bizgen.core.generator.GeneratorResult
-import ru.eda.plgn.bizgen.core.generator.GeneratorStr
 
 /**
  * Генератор стран.
  *
  * @author Dmitry_Emelyanenko
  */
-class CountryGenerator : GeneratorStr {
+class CountryGenerator : DictionaryGenerator {
+  override val distinctValues: List<String> get() = countryValues
+
   override val uniqueDistance: Int = 5
 
   override fun generate(): GeneratorResult<String> =
     getCountryStructAsStr().let { (country, info) -> GeneratorResult(toClipboard = country.toString(), toEditor = info) }
 
   private companion object {
+
+    val countryValues: List<String> by lazy {
+      java.util.List.copyOf(countries.map { it.toString() }.distinct())
+    }
 
     fun getCountryStructAsStr(): Pair<Country, String> {
       return with(generateCountry()) {

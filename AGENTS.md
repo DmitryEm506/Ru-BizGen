@@ -260,14 +260,15 @@ Composite build (`includeBuild("build-logic")` в `settings.gradle.kts`), сод
 
 ### 2.3. `ru-bizgen-mcp` — MCP-сервер
 
-MCP-сервер на базе **MCP Kotlin SDK 0.15.0** + **Ktor 3.5.1 / Netty**, транспорт — Streamable HTTP.
+MCP-сервер на базе **MCP Kotlin SDK 0.16.0** + **Ktor 3.6.0 / Netty**, транспорт — Streamable HTTP.
 
 **Структура:**
 
 - `McpServerApp.kt` — точка входа: парсинг `--host`/`--port`, фабрика `Server`, регистрация 5 категорийных тулов
   `ru-bizgen_generator_<category>`, старт Ktor/Netty + health endpoint `GET /health` (`{"status":"UP"}`)
-- `ToolDispatcher.kt` — диспетчер категорийных тулов: lookup `GeneratorInfo` по `(category, type)`, batch-генерация с dedup через
-  `Set<String>` + bounded retry, `structuredContent` для `count > 1`, bugfix `CancellationException` (re-throw)
+- `ExactCount.kt` проверяет числовой токен до преобразования SDK в Double. Только пропущенный `count` означает 1.
+  При обновлении SDK перепроверяйте ограничение тела запроса и тесты точности на реальном HTTP.
+- `ToolDispatcher.kt` находит генератор по `(category, type)`, формирует пакет и согласованные текстовое и структурированное представления.
 - `TypeKeyResolver.kt` — резолвер type-key: извлекает префикс из `GeneratorInfo.id` (формат `<TypeName>_<UUID>`), CamelCase → snake_case,
   lowercase (например `InnLegal_...` → `inn_legal`)
 
@@ -287,9 +288,12 @@ MCP-сервер на базе **MCP Kotlin SDK 0.15.0** + **Ktor 3.5.1 / Netty*
 - Тулы объявляют `outputSchema`, поэтому `structuredContent` возвращается в **каждом** успешном ответе, включая `count = 1`; поле `partial`
   присутствует всегда. Ошибочные ответы (`isError = true`)
   структурированный результат не несут — это допускается спецификацией
-- `ToolDispatcher` дедуплицирует значения через `LinkedHashSet` с bounded retry (`count * 3` попыток), отказывает при
-  `count > uniqueDistance` генератора и **пробрасывает** `CancellationException`
-  вместо превращения её в ошибку тула
+- `uniqueDistance` — статистика ядра. Предел справочника в `tools/list` и диспетчере определяется по
+  `DictionaryGenerator.distinctValues` с учётом общего максимума. Выборка идёт без возвращения.
+- Для остальных типов `ToolDispatcher` сохраняет порядок в `LinkedHashSet`, ограничивает число попыток
+  (`count * 3`) и пробрасывает `CancellationException`.
+- [Навык локальной установки MCP](skills/setup-ru-bizgen-mcp/SKILL.md) распространяется вместе с проектом.
+  При изменении запуска или контракта сверяйте инструкции и проверку `scripts/check_mcp.py` с реальным сервером.
 - Lookup-таблица `(категория, type-key) -> генератор` кэшируется по ссылке на список генераторов
 - `ru-bizgen-mcp/Dockerfile` копирует и `ru-bizgen-plugin/`, потому что его `build.gradle.kts` читает
   `description.html` на этапе конфигурации Gradle. Не удаляйте эту копию, не развязав зависимость
@@ -339,7 +343,7 @@ MCP-сервер на базе **MCP Kotlin SDK 0.15.0** + **Ktor 3.5.1 / Netty*
 
 **ArchUnit:** `:ru-bizgen-archunit` + `PluginBoundaryArchTest` в plugin
 
-**MCP-тесты:** `ToolDispatcherTest` (успех/ошибка/batch/все генераторы), `TypeKeyResolverTest`
+**MCP-тесты:** `McpHttpTest` (Netty, точность чисел, схемы и пакеты), `ToolDispatcherTest` (успех/ошибка/batch/все генераторы), `TypeKeyResolverTest`
 
 **Plugin unit-тесты:** `BaseIdeaTest`, тесты сервисов (DI, settings, notifications, actions, clipboard, escape char, rename)
 

@@ -5,17 +5,16 @@ import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import org.slf4j.LoggerFactory
+import ru.eda.plgn.bizgen.core.generator.DictionaryGenerator
 import ru.eda.plgn.bizgen.core.generator_info.GeneratorCategory
 import ru.eda.plgn.bizgen.core.generator_info.GeneratorInfo
 
 /**
  * Диспетчер категорийных MCP-тулов.
  *
- * Заменяет [ToolExecutor] — вместо одного тула на генератор, 5 категорийных тулов
- * делегируют сюда вызов по `(category, type, count)`.
+ * Пять категорийных инструментов передают сюда `(category, type, count)`.
  *
  * Lookup-таблица `Map<Pair<GeneratorCategory, String>, GeneratorInfo<*>>` строится
  * один раз для каждого списка генераторов и кэшируется (см. [lookupFor]). Ключ —
@@ -51,7 +50,7 @@ object ToolDispatcher {
   /**
    * Кэш последней построенной lookup-таблицы.
    *
-   * В проде [execute] всегда получает один и тот же список [GeneratorInfoProvider.generatorInfos],
+   * В проде [execute] всегда получает один и тот же список `GeneratorInfoProvider.generatorInfos`,
    * поэтому сравнения по ссылке достаточно. Тесты передают собственные списки — для них таблица
    * просто перестраивается. Гонка безопасна: в худшем случае таблица построится дважды,
    * а сам результат неизменяемый.
@@ -83,27 +82,28 @@ object ToolDispatcher {
           "Доступные type в категории: ${availableTypes(lookup, category)}"
       )
 
-    if (count < 1) {
-      return errorResult("Параметр count должен быть >= 1, получено: $count")
-    }
+    if (count !in 1..MAX_COUNT) return invalidCount()
 
-    if (count > MAX_COUNT) {
-      return errorResult(
-        "Параметр count превышает максимум ($MAX_COUNT). Запрошено: $count"
-      )
+    val dictionary = info.generator as? DictionaryGenerator ?: return generateValues(info, type, count)
+    val limit = dictionaryLimit(dictionary)
+    if (count > limit) {
+      return errorResult("Для типа $type параметр count не может превышать $limit")
     }
-
-    val uniqueDistance = info.generator.uniqueDistance
-    if (count > uniqueDistance) {
-      return errorResult(
-        "Невозможно сгенерировать $count уникальных значений: " +
-          "uniqueDistance генератора '$type' = $uniqueDistance. " +
-          "Запросите не более $uniqueDistance значений."
-      )
-    }
-
-    return generateValues(info, type, count)
+    val entries = dictionary.distinctValues
+    val values = if (count == 1) listOf(entries.random()) else entries.shuffled().take(count)
+    return success(type, count, values)
   }
+
+  /** Общая ошибка проверки исходного JSON и прямого вызова диспетчера. */
+  internal fun invalidCount(): CallToolResult =
+    errorResult("Параметр count должен быть целым числом от 1 до $MAX_COUNT")
+
+  /** Максимум для описания типа в tools/list, если генератор выдаёт готовые строки справочника. */
+  internal fun dictionaryLimit(info: GeneratorInfo<*>): Int? =
+    (info.generator as? DictionaryGenerator)?.let { dictionaryLimit(it) }
+
+  private fun dictionaryLimit(generator: DictionaryGenerator): Int =
+    minOf(MAX_COUNT, generator.distinctValues.size)
 
   /**
    * Генерирует [count] уникальных значений с bounded retry.
@@ -131,6 +131,10 @@ object ToolDispatcher {
       attempts++
     }
 
+    return success(type, count, values)
+  }
+
+  private fun success(type: String, count: Int, values: Collection<String>): CallToolResult {
     val isPartial = values.size < count
 
     logger.debug("Инструмент type='{}' выполнен: {}/{} значений (partial={})", type, values.size, count, isPartial)
@@ -147,7 +151,7 @@ object ToolDispatcher {
   private fun buildStructuredContent(
     type: String,
     count: Int,
-    values: Set<String>,
+    values: Collection<String>,
     isPartial: Boolean,
   ): JsonObject = buildJsonObject {
     put("type", JsonPrimitive(type))

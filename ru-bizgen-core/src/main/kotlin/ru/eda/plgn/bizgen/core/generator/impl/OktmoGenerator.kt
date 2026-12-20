@@ -1,8 +1,8 @@
 package ru.eda.plgn.bizgen.core.generator.impl
 
+import ru.eda.plgn.bizgen.core.generator.DictionaryGenerator
 import ru.eda.plgn.bizgen.core.generator.GeneratorResult
 import ru.eda.plgn.bizgen.core.generator.GeneratorResultWithEscape
-import ru.eda.plgn.bizgen.core.generator.GeneratorStr
 import ru.eda.plgn.bizgen.core.generator.impl.OktmoGenerator.randomOktmo11
 import ru.eda.plgn.bizgen.core.generator.impl.OktmoGenerator.randomOktmo8
 import kotlin.random.Random
@@ -23,7 +23,9 @@ import kotlin.random.Random
  *
  * @author Dmitry_Emelyanenko
  */
-class Oktmo8Generator : GeneratorStr {
+class Oktmo8Generator : DictionaryGenerator {
+  override val distinctValues: List<String> get() = OktmoGenerator.codes8
+
   override val uniqueDistance: Int = 4
 
   override fun generate(): GeneratorResult<String> = GeneratorResultWithEscape(data = randomOktmo8())
@@ -45,7 +47,9 @@ class Oktmo8Generator : GeneratorStr {
  *
  * @author Dmitry_Emelyanenko
  */
-class Oktmo11Generator : GeneratorStr {
+class Oktmo11Generator : DictionaryGenerator {
+  override val distinctValues: List<String> get() = OktmoGenerator.codes11
+
   override val uniqueDistance: Int = 5
 
   override fun generate(): GeneratorResult<String> = GeneratorResultWithEscape(data = randomOktmo11())
@@ -66,6 +70,12 @@ class Oktmo11Generator : GeneratorStr {
  * @author Dmitry_Emelyanenko
  */
 private object OktmoGenerator {
+  val codes8: List<String> by lazy {
+    java.util.List.copyOf(OKTMO_8_DATABASE.values.distinct())
+  }
+  val codes11: List<String> by lazy {
+    java.util.List.copyOf(OKTMO_11_DATABASE.values.distinct())
+  }
 
   fun randomOktmo8(): String = findOKTMO(null, false) ?: ""
 
