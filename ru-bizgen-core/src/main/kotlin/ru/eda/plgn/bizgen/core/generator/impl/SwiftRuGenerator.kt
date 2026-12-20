@@ -1,5 +1,6 @@
 package ru.eda.plgn.bizgen.core.generator.impl
 
+import ru.eda.plgn.bizgen.core.generator.DictionaryGenerator
 import ru.eda.plgn.bizgen.core.generator.GeneratorResult
 import ru.eda.plgn.bizgen.core.generator.GeneratorResultWithEscape
 import ru.eda.plgn.bizgen.core.generator.GeneratorStr
@@ -23,7 +24,9 @@ import kotlin.random.Random
  *
  * @author Dmitry_Emelyanenko
  */
-class Swift8RuGenerator : GeneratorStr {
+class Swift8RuGenerator : DictionaryGenerator {
+  override val distinctValues: List<String> get() = SwiftRuGeneratorInner.codes8
+
   override val uniqueDistance: Int = 3
 
   override fun generate(): GeneratorResult<String> = GeneratorResultWithEscape(data = generate8())
@@ -53,6 +56,10 @@ class Swift11RuGenerator : GeneratorStr {
 }
 
 private object SwiftRuGeneratorInner {
+  val codes8: List<String> by lazy {
+    java.util.List.copyOf(russianBankSwiftCodes)
+  }
+
   fun generate8() = russianBankSwiftCodes.random()
 
   fun generate11() = russianBankSwiftCodes.random() + "%03d".format(Random.nextInt(1, 1_000))
