@@ -340,8 +340,8 @@ MCP-сервер на базе **MCP Kotlin SDK 0.16.0** + **Ktor 3.6.0 / Netty*
 **Структура тестов core:**
 
 - `BaseTest` — базовый класс: `tests()` для dynamic tests, `shouldBeUnique()`
-- `GeneratorBaseTest<T>` — базовый для генераторов: проверяет результат на null, уникальность на `uniqueDistance`,
-  `testsOnDistanceToClipboard/Editor` для параметризованных проверок формата
+- `GeneratorBaseTest<T>` — базовый для генераторов: проверяет результат на null и предоставляет
+  `testsOnDistanceToClipboard/Editor` для параметризованных проверок формата. Повтор допустимой строки сам по себе не приводит к отказу.
 - На каждый генератор — свой тест-класс с `@Nested` группами, `@TestFactory` для массовых проверок формата
 - `find_distance/` — отдельная категория тестов уникальности (тег `distanceFinderTests`, исключены из быстрого CI через
   `testing-convention`)
