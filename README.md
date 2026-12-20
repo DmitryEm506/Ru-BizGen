@@ -16,6 +16,12 @@
     <a><img src="https://img.shields.io/badge/JetBrains%20IDEs-2024.2+-blue?style=for-the-badge&logo=jetbrains" alt="JetBrains IDEs Version" /></a>
 </p>
 
+<p align="center">
+    <a href="https://dmitryem506.github.io/Ru-BizGen/images/kover/index.html">Отчёт Kover</a>
+    показывает покрытие ядра, плагина и MCP-сервера быстрыми тестами.
+    UI плагина и классы интеграционных тестов исключены.
+</p>
+
 # Генератор российских (и не только) тестовых данных
 
 Ускоряйте разработку с мгновенной генерацией приближённых к реалистичным тестовых данных прямо в редакторе кода.

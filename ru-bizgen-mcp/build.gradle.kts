@@ -1,6 +1,7 @@
 plugins {
   id("ru-bizgen.kotlin-convention")
   id("ru-bizgen.testing-convention")
+  id("ru-bizgen.kover-convention")
   application
 }
 
