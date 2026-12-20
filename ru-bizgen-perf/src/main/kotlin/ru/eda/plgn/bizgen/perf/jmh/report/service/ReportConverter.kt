@@ -1,8 +1,10 @@
 package ru.eda.plgn.bizgen.perf.jmh.report.service
 
+import ru.eda.plgn.bizgen.core.generator_info.GeneratorInfoProvider
 import ru.eda.plgn.bizgen.perf.jmh.report.data.Benchmark
 import ru.eda.plgn.bizgen.perf.jmh.report.data.Environment
 import ru.eda.plgn.bizgen.perf.jmh.report.data.Fork
+import ru.eda.plgn.bizgen.perf.jmh.report.data.JmhSourceReportMetric
 import ru.eda.plgn.bizgen.perf.jmh.report.data.JmhSourceReportResult
 import ru.eda.plgn.bizgen.perf.jmh.report.data.Measurement
 import ru.eda.plgn.bizgen.perf.jmh.report.data.ResultReportData
@@ -15,62 +17,47 @@ import ru.eda.plgn.bizgen.perf.jmh.report.data.Warmup
  */
 object ReportConverter {
 
-  /** Постфикс бенчмарка. Принято соглашение, что название бенчмарка = <Название генератора>Benchmark. */
-  private const val BENCHMARK_NAME_POSTFIX = "Benchmark"
-
-  /** Обрабатываемый режим бенчмарка. */
-  private const val BENCHMARK_MODE_AVERAGE_TIME = "avgt"
-
-  /**
-   * Преобразование исходного [JmhSourceReportResult] в [ResultReportData].
-   *
-   * @param source исходный JMH отчет
-   * @return преобразованная структура
-   */
-  fun toResultReport(source: List<JmhSourceReportResult>): ResultReportData {
-    return ResultReportData(
-      environment = extractEnvironment(source),
-      benchmarks = extractRows(source),
-    )
+  private val generators = GeneratorInfoProvider.generatorInfos.associateBy {
+    "ru.eda.plgn.bizgen.perf.bench.impl.${it.generator.javaClass.simpleName}Benchmark.generate"
   }
 
-  /**
-   * Извлечение параметров окружения.
-   *
-   * @param source исходный JMH отчет
-   * @return параметры окружения
-   */
-  private fun extractEnvironment(source: List<JmhSourceReportResult>): Environment {
-    return source.first().let {
-      Environment(
-        vmNameAndVersion = "${it.vmName} (${it.vmVersion})",
-        jdkVersion = it.jdkVersion,
-        jmhVersion = it.jmhVersion,
-        fork = Fork(value = it.forks, args = it.jvmArgs.filterNot { arg -> arg.startsWith("-D") }),
-        warmup = Warmup(iterations = it.warmupIterations, time = it.warmupTime),
-        measurement = Measurement(iterations = it.measurementIterations, time = it.measurementTime),
+  /** Проверяет состав прогона. Только явная выборка [sample] допускает пропуск генераторов. */
+  fun toResultReport(source: List<JmhSourceReportResult>, sample: Boolean = false): ResultReportData {
+    val rows = source.filter { it.mode == "avgt" && it.primaryMetric.valueIn("us/op") != null }
+    require(rows.isNotEmpty()) { "Нет пригодных замеров среднего времени (avgt, us/op)" }
+
+    val byName = rows.groupBy { it.benchmark }
+    val missing = if (sample) emptySet() else generators.keys - byName.keys
+    val unknown = byName.keys - generators.keys
+    val duplicates = byName.filterValues { it.size > 1 }.keys
+    require(missing.isEmpty() && unknown.isEmpty() && duplicates.isEmpty()) {
+      "Неверный состав JMH. Пропущены $missing, неизвестны $unknown, повторяются $duplicates"
+    }
+
+    val benchmarks = generators.mapNotNull { (method, info) ->
+      val row = byName[method]?.single() ?: return@mapNotNull null
+      Benchmark(
+        name = info.generator.javaClass.simpleName,
+        title = info.name,
+        avgTimeUs = requireNotNull(row.primaryMetric.score),
+        allocBytes = row.secondaryMetrics?.get("gc.alloc.rate.norm")?.valueIn("B/op")
+          ?: row.secondaryMetrics?.get("·gc.alloc.rate.norm")?.valueIn("B/op"),
       )
     }
+    return ResultReportData(extractEnvironment(rows.first()), benchmarks, generators.size, sample)
   }
 
-  /**
-   * Извлечение результатов бенчмарка.
-   *
-   * @param source исходный JMH отчет
-   * @return
-   */
-  private fun extractRows(source: List<JmhSourceReportResult>): List<Benchmark> {
-    return source.asSequence()
-      .filter { it.mode == BENCHMARK_MODE_AVERAGE_TIME }
-      .mapNotNull { r ->
-        val alloc = r.secondaryMetrics?.get("·gc.alloc.rate.norm") ?: return@mapNotNull null
+  private fun JmhSourceReportMetric.valueIn(unit: String): Double? =
+    score?.takeIf { scoreUnit == unit && it.isFinite() && it >= 0 }
 
-        Benchmark(
-          name = r.benchmark.split(".").takeLast(2).first().replace(BENCHMARK_NAME_POSTFIX, ""),
-          avgTimeMs = r.primaryMetric.score ?: 0.0,
-          allocBytes = alloc.score ?: 0.0,
-        )
-      }
-      .toList()
+  private fun extractEnvironment(row: JmhSourceReportResult): Environment = with(row) {
+    Environment(
+      vmNameAndVersion = "$vmName ($vmVersion)",
+      jdkVersion = jdkVersion,
+      jmhVersion = jmhVersion,
+      fork = Fork(value = forks, args = jvmArgs.filterNot { it.startsWith("-D") }),
+      warmup = Warmup(iterations = warmupIterations, time = warmupTime),
+      measurement = Measurement(iterations = measurementIterations, time = measurementTime),
+    )
   }
 }

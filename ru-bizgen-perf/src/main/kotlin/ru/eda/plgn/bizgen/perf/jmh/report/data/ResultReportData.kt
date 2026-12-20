@@ -5,11 +5,15 @@ package ru.eda.plgn.bizgen.perf.jmh.report.data
  *
  * @property environment окружение
  * @property benchmarks список бенчмарков
+ * @property totalGenerators размер реестра
+ * @property sample признак выборочного отчёта
  * @author Dmitry_Emelyanenko
  */
 data class ResultReportData(
   val environment: Environment,
   val benchmarks: List<Benchmark>,
+  val totalGenerators: Int,
+  val sample: Boolean,
 )
 
 /**
@@ -36,14 +40,16 @@ data class Environment(
  * Бенчмарк.
  *
  * @property name название бенчмарка. **Должно соответствовать названию генератора**.
- * @property avgTimeMs среднее время генерации
- * @property allocBytes выделяемый объём памяти в байтах
+ * @property title название генератора в реестре
+ * @property avgTimeUs среднее время генерации в микросекундах
+ * @property allocBytes выделенные байты на операцию или null, если замер недоступен
  * @author Dmitry_Emelyanenko
  */
 data class Benchmark(
   val name: String,
-  val avgTimeMs: Double,
-  val allocBytes: Double,
+  val title: String,
+  val avgTimeUs: Double,
+  val allocBytes: Double?,
 )
 
 /**

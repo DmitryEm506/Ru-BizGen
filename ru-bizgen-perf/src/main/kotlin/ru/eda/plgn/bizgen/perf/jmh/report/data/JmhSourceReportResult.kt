@@ -44,10 +44,12 @@ data class JmhSourceReportResult(
  * Метрика.
  *
  * @property score значение метрики
+ * @property scoreUnit единица измерения JMH
  * @author Dmitry_Emelyanenko
  */
 @Serializable
 data class JmhSourceReportMetric(
   @Serializable(with = JmhScoreSerializer::class)
   val score: Double? = null,
+  val scoreUnit: String? = null,
 )
