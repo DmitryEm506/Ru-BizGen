@@ -12,6 +12,8 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -47,6 +49,23 @@ internal class ToolDispatcherTest {
         val text = (result.content.first() as TextContent).text
         text.shouldNotBeBlank()
       }
+    }
+
+    @Test
+    @DisplayName("Банковские типы возвращают одну и ту же строку без кавычек в обоих представлениях")
+    internal fun singleRussianBankDetails() {
+      checkSingleValue("bank_account", Regex("30101810[0-9]{12}"))
+      checkSingleValue("iban_ru", Regex("RU[0-9]{31}"))
+    }
+
+    private fun checkSingleValue(type: String, format: Regex) {
+      val result = ToolDispatcher.execute(GeneratorCategory.BANKING, type, count = 1, infos = infos)
+      val value = (result.content.single() as TextContent).text
+      assertTrue(value.matches(format), value)
+      val structured = checkNotNull(result.structuredContent).jsonObject
+      assertEquals(type, structured.getValue("type").jsonPrimitive.content)
+      assertEquals(1, structured.getValue("count").jsonPrimitive.intOrNull)
+      assertEquals(value, structured.getValue("values").jsonArray.single().jsonPrimitive.content)
     }
 
     @Test

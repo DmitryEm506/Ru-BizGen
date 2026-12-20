@@ -14,6 +14,7 @@ class BankAccountGeneratorInfo : GeneratorStrInfo(
   name = "Корреспондентский счёт (20)",
   generator = BankAccountGenerator(),
   category = GeneratorCategory.BANKING,
-  detailedDescription = "Корреспондентский счёт (20 цифр). Контрольный ключ рассчитывается по Положению ЦБ РФ № 515 с использованием кода РКЦ из БИК.",
-  example = "30101810896060000552",
+  detailedDescription = "Корреспондентский счёт (20 цифр), последние три цифры совпадают с окончанием БИК. " +
+    "Контрольный ключ рассчитан по коду РКЦ из БИК. БИК в примере — 044525225.",
+  example = "30101810500000007225",
 )

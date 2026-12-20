@@ -3,10 +3,15 @@ package ru.eda.plgn.bizgen.core.generator.impl
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldHaveLength
 import io.kotest.matchers.string.shouldMatch
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.parallel.Isolated
+import org.junit.jupiter.api.util.DefaultLocale
 import ru.eda.plgn.bizgen.core.generator.GeneratorStrTest
 import java.math.BigInteger
 
@@ -15,6 +20,7 @@ import java.math.BigInteger
  *
  * @author Dmitry_Emelyanenko
  */
+@Isolated("В тестах российских реквизитов меняется локаль JVM")
 internal class IbanGeneratorTest {
 
   @Nested
@@ -39,13 +45,55 @@ internal class IbanGeneratorTest {
     }
 
     @Test
-    internal fun `Should preserve full account number in BBAN without truncation`() {
-      val accountNumber = "30101810500000000456"
-      val iban = IbanRuGenerator.IbanGenerator.generateRussianIBAN(accountNumber = accountNumber)
-      val bban = iban.substring(4)
+    @DisplayName("Эталон SWIFT сохраняет БИК и клиентский счёт")
+    internal fun swiftExample() {
+      val iban = IbanRuGenerator.IbanGenerator.generateRussianIBAN("40817810538091310419", "044525225")
+      assertEquals("RU0304452522540817810538091310419", iban)
+    }
 
-      bban shouldHaveLength 29
-      bban.endsWith(accountNumber) shouldBe true
+    @Test
+    @DisplayName("БИК с одинаковыми последними пятью цифрами остаются различимыми")
+    internal fun preserveBankAndAccount() {
+      val account = "40817810538091310419"
+      for (bik in listOf("044525225", "040125225")) {
+        val iban = IbanRuGenerator.IbanGenerator.generateRussianIBAN(account, bik)
+        assertEquals(bik, iban.substring(4, 13))
+        assertEquals(account, iban.substring(13))
+        assertTrue(validateIbanMod97(iban))
+      }
+    }
+
+    @Test
+    @DisplayName("Каждое поле проверяется на длину и цифры ASCII")
+    internal fun invalidBankDetails() {
+      val account = "40817810538091310419"
+      for (bik in listOf("04452522", "04452522А", "04452522٥")) {
+        assertThrows<IllegalArgumentException> { IbanRuGenerator.IbanGenerator.generateRussianIBAN(account, bik) }
+      }
+      for (invalid in listOf(account.drop(1), account + "0", account.dropLast(1) + "A", account.dropLast(1) + "٩")) {
+        assertThrows<IllegalArgumentException> { IbanRuGenerator.IbanGenerator.generateRussianIBAN(invalid, "044525225") }
+      }
+    }
+
+    @Test
+    @DefaultLocale("ru-RU")
+    @DisplayName("Реквизиты согласованы в русской локали")
+    internal fun russianLocale() = checkBankDetails()
+
+    @Test
+    @DefaultLocale("ar-EG")
+    @DisplayName("Реквизиты остаются в ASCII в арабской локали")
+    internal fun arabicLocale() = checkBankDetails()
+
+    private fun checkBankDetails() {
+      val account = BankAccountGenerator().generate().toClipboard
+      assertTrue(account.matches(Regex("^30101810[0-9]{12}$")), account)
+      BankAccountGenerator.randomCorrespondentAccount("044525007").shouldMatchCorrespondentAccount("044525007")
+
+      val iban = generator.generate().toClipboard
+      assertTrue(iban.matches(Regex("^RU[0-9]{31}$")), iban)
+      iban.substring(13).shouldMatchCorrespondentAccount(iban.substring(4, 13))
+      assertTrue(validateIbanMod97(iban))
     }
   }
 
