@@ -16,8 +16,11 @@
 ### 0.2. Команды
 
 ```bash
-# Быстрая проверка: unit-тесты всех модулей + ArchUnit + Kover (то, что гоняет CI на main/dev)
+# Быстрая проверка: unit-тесты всех модулей + ArchUnit + отчёты Kover по модулям
 ./gradlew check
+
+# Быстрая проверка со сводным HTML для CI
+./gradlew check :koverHtmlReport
 
 # Один модуль / один тест-класс / один тест
 ./gradlew :ru-bizgen-core:test
@@ -371,7 +374,7 @@ MCP-сервер на базе **MCP Kotlin SDK 0.16.0** + **Ktor 3.6.0 / Netty*
 |----------------------|---------------------|--------------------------------------------------------------------------|
 | `ci-main.yml`        | push/PR → main      | `check` (fast tests) + `buildPlugin` + `verifyPlugin` + coverage artifact |
 | `ci-dev.yml`         | push/PR → dev       | `check` (fast tests) + `buildPlugin` + coverage artifact                 |
-| `ci-all.yml`         | `workflow_dispatch` | `check -PrunDistanceFinderTests` (full) + `buildPlugin` + `verifyPlugin` + Dokka |
+| `ci-all.yml`         | `workflow_dispatch` | Тесты дистанций, быстрые тесты со сводным покрытием, `buildPlugin`, `verifyPlugin` и Dokka |
 | `ci-integration.yml` | ночной/schedule     | UI integration-тесты (`-PrunIntegrationTests`): IDE Starter + Driver SDK |
 | `docs.yml`           | push → main/dev     | Dokka HTML → GitHub Pages                                                |
 | `auto-label.yml`     | PR                  | Авто-лейблинг через labeler                                              |
@@ -401,8 +404,10 @@ intellij-repository.
 
 ## 5. Качество и документация
 
-- **Kover 0.9.9** — покрытие кода, HTML+XML отчёты, интегрировано в Dokka footer (исключены UI-пакет `ru.eda.plgn.bizgen.plugin.ui` и source
-  set `integrationTest`)
+- **Kover 0.9.9** — `check` создаёт HTML и XML по модулям ядра, плагина и MCP. Корневая `:koverHtmlReport` объединяет их покрытие
+  в `build/reports/kover/html`. Исключены UI-пакет `ru.eda.plgn.bizgen.plugin.ui` и source set `integrationTest` плагина.
+  В `ci-dev`, `ci-main` и `ci-all` сводный отчёт строится с быстрыми тестами и выгружается как `kover-html-report`.
+  Для проверки скачанного архива откройте корневой `index.html` и страницы классов всех трёх модулей. Dokka копирует сводный HTML в `images/kover/`.
 - **Dokka 2.2.0** — HTML-документация с source links на GitHub, деплой на GitHub Pages; Guides: презентации ArchUnit и Gradle
   (`docs/presentations/`)
 - **KDoc** — все публичные API задокументированы на русском

@@ -52,7 +52,7 @@ jobs:
         run: ./gradlew check --no-daemon -PrunDistanceFinderTests
 
       - name: Run fast test suite with coverage
-        run: ./gradlew check --no-daemon
+        run: ./gradlew check :koverHtmlReport --no-daemon
 
       - name: Build plugin
         run: ./gradlew :ru-bizgen-plugin:buildPlugin -x test --no-daemon
@@ -76,11 +76,17 @@ jobs:
           path: ${{ github.workspace }}/ru-bizgen-plugin/build/reports/pluginVerifier
           if-no-files-found: ignore
 
+      - name: Check coverage index
+        run: |
+          index=build/reports/kover/html/index.html
+          test -f "$index" && test -s "$index"
+
       - name: Upload coverage report
         uses: actions/upload-artifact@v7
         with:
           name: kover-html-report
           path: ${{ github.workspace }}/build/reports/kover/html
+          if-no-files-found: error
 
       - name: Build documentation (Dokka)
         run: ./gradlew dokkaGenerateHtml --no-daemon

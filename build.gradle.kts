@@ -27,6 +27,7 @@ dependencies {
     dokka(dep)
   }
 
+  kover(project(":ru-bizgen-mcp"))
   dokka(project(":ru-bizgen-perf"))
 }
 
