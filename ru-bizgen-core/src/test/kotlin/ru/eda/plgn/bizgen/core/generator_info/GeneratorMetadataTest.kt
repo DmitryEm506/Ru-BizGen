@@ -3,8 +3,12 @@ package ru.eda.plgn.bizgen.core.generator_info
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotBeBlank
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import ru.eda.plgn.bizgen.core.generator.impl.shouldMatchCorrespondentAccount
 import ru.eda.plgn.bizgen.core.utils.LuhnAlgorithm
 import java.math.BigInteger
 import java.util.UUID
@@ -206,9 +210,18 @@ internal class GeneratorMetadataTest {
     }
 
     @Test
-    internal fun `Should pass mod-97 validation for IbanRu example`() {
-      val info = findInfo("IbanRu_")
-      isValidIban(info.example) shouldBe true
+    @DisplayName("Примеры коррсчёта и российского IBAN соответствуют описаниям в реестре")
+    internal fun russianBankDetails() {
+      val account = findInfo("BankAccount_")
+      val iban = findInfo("IbanRu_")
+      val bik = "044525225"
+      assertTrue(account.detailedDescription.contains("последние три цифры"))
+      assertTrue(account.detailedDescription.contains(bik))
+      assertTrue(iban.detailedDescription.contains("9 цифр БИК"))
+      assertTrue(iban.detailedDescription.contains("20 цифр счёта"))
+      account.example.shouldMatchCorrespondentAccount(bik)
+      assertEquals("RU93$bik${account.example}", iban.example)
+      assertTrue(isValidIban(iban.example))
     }
 
     @Test

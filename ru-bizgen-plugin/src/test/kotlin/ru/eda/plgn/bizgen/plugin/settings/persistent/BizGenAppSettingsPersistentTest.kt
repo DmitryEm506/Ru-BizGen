@@ -7,9 +7,12 @@ import com.intellij.util.xmlb.XmlSerializer
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.mockk.every
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import ru.eda.plgn.bizgen.plugin.BaseIdeaTest
 import ru.eda.plgn.bizgen.plugin.actions.GeneratorActionProvider
+import ru.eda.plgn.bizgen.plugin.actions.GeneratorActionProviderImpl
 import ru.eda.plgn.bizgen.plugin.actions.GeneratorAnAction
 import ru.eda.plgn.bizgen.plugin.settings.model.BizGenAppSettings
 import ru.eda.plgn.bizgen.plugin.settings.model.BizGenAppSettings.PersistenceActionSetting
@@ -65,6 +68,29 @@ internal class BizGenAppSettingsPersistentTest : BaseIdeaTest() {
 
     // then
     underTest.settings.actualActions shouldBe newActions
+  }
+
+  @Test
+  @DisplayName("Загрузка прежних банковских ID сохраняет порядок, активность и пользовательские имена")
+  fun loadRussianBankDetails(@TestDisposable disposable: Disposable) {
+    val provider = replaceServiceInApp<GeneratorActionProvider>(GeneratorActionProviderImpl(), disposable)
+    val iban = "IbanRu_13cbe98c-fc00-4a93-8be9-8cfc00ca93d2"
+    val account = "BankAccount_9009b9eb-f622-4599-89b9-ebf622559957"
+    val saved = BizGenAppSettings().apply {
+      actualActions = mutableListOf(
+        PersistenceActionSetting(id = iban, position = 0, active = false, customName = "Мой IBAN"),
+        PersistenceActionSetting(id = account, position = 1, active = true, customName = "Мой коррсчёт"),
+      )
+    }
+
+    underTest.loadState(saved.deepCopy())
+
+    val loaded = underTest.settings.actualActions.take(2)
+    assertEquals(saved.actualActions.map { it.copy(description = it.customName) }, loaded)
+    val actions = provider.getAnActions().associateBy { it.id }
+    for (setting in saved.actualActions) {
+      assertEquals(setting.customName, actions.getValue(setting.id).templatePresentation.text)
+    }
   }
 
   @Test

@@ -14,6 +14,7 @@ class IbanRuGeneratorInfo : GeneratorStrInfo(
   name = "IBAN RU (33)",
   generator = IbanRuGenerator(),
   category = GeneratorCategory.BANKING,
-  detailedDescription = "IBAN российского банка (33 символа). Формат: RU + 2 контрольные цифры (mod-97) + 4 цифры БИК + 1 ноль + 20 цифр счёта.",
-  example = "RU6764808000030101810764808000298",
+  detailedDescription = "Российский IBAN (33 символа). После RU и двух контрольных цифр (mod 97) идут 9 цифр БИК " +
+    "и 20 цифр счёта. Корреспондентский счёт сформирован для того же БИК.",
+  example = "RU9304452522530101810500000007225",
 )
