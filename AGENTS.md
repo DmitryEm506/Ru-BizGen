@@ -45,8 +45,10 @@
 
 # MCP-сервер
 ./gradlew :ru-bizgen-mcp:installDist
-./ru-bizgen-mcp/build/install/ru-bizgen-mcp/bin/ru-bizgen-mcp --host=0.0.0.0 --port=8081
+./ru-bizgen-mcp/build/install/ru-bizgen-mcp/bin/ru-bizgen-mcp --host=127.0.0.1 --port=8081
 docker build -f ru-bizgen-mcp/Dockerfile -t ru-bizgen-mcp .   # контекст сборки — корень репозитория
+docker run --rm --init -p 127.0.0.1:8081:8081 ru-bizgen-mcp
+python ru-bizgen-mcp/src/test/python/test_compose.py  # проверка конфигурации без запуска контейнеров
 
 # JMH-бенчмарки и markdown-отчёт для README
 ./gradlew :ru-bizgen-perf:jmh
@@ -284,7 +286,10 @@ MCP-сервер на базе **MCP Kotlin SDK 0.16.0** + **Ktor 3.6.0 / Netty*
 - `mcpStreamableHttp { server }` — Streamable HTTP transport (не SSE, не stdio)
 - `/health` endpoint — healthcheck
 - Версия передаётся через `-Dmcp.version` (JVM property из `applicationDefaultJvmArgs`)
-- Docker: multi-stage build (eclipse-temurin:21-jdk → 21-jre), `installDist`, порт 8081
+- Docker: multi-stage build (eclipse-temurin:21-jdk → 21-jre), `installDist`, пользователь `bizgen` (10001:10001).
+  В контейнере JVM слушает `0.0.0.0:8081`. Compose публикует порт на `127.0.0.1:8081` по умолчанию.
+  `MCP_BIND_ADDRESS` и `MCP_PORT` задают адрес и порт хоста. При проверке локального запуска сверьте привязку через
+  `docker port <ID> 8081/tcp` и вызовите `python skills/setup-ru-bizgen-mcp/scripts/check_mcp.py <порт>`.
 - Тулы объявляют `outputSchema`, поэтому `structuredContent` возвращается в **каждом** успешном ответе, включая `count = 1`; поле `partial`
   присутствует всегда. Ошибочные ответы (`isError = true`)
   структурированный результат не несут — это допускается спецификацией
