@@ -3,6 +3,7 @@ package ru.eda.plgn.bizgen.core.generator.impl
 import ru.eda.plgn.bizgen.core.generator.GeneratorResult
 import ru.eda.plgn.bizgen.core.generator.GeneratorResultWithEscape
 import ru.eda.plgn.bizgen.core.generator.GeneratorStr
+import ru.eda.plgn.bizgen.core.utils.paddedDigits
 
 /**
  * Страховой номер индивидуального лицевого счёта (СНИЛС).
@@ -41,12 +42,15 @@ class SnilsGenerator : GeneratorStr {
     fun randomSNILS(): String {
       val data = List(COEFFICIENTS.size) { (0..9).random() }
 
-      val checkDigit = data.zip(COEFFICIENTS)
-        .sumOf { (d, c) -> d * c }
-        .mod(101)
-        .let { if (it == 100) 0 else it }
+      val sum = data.indices.sumOf { data[it] * COEFFICIENTS[it] }
 
-      return "${data[8]}${data[7]}${data[6]}-${data[5]}${data[4]}${data[3]}-${data[2]}${data[1]}${data[0]} " + "%02d".format(checkDigit)
+      return "${data[8]}${data[7]}${data[6]}-${data[5]}${data[4]}${data[3]}-${data[2]}${data[1]}${data[0]} " + snilsCheckDigits(sum)
     }
   }
+}
+
+/** Возвращает две цифры контрольного числа СНИЛС по взвешенной сумме. */
+internal fun snilsCheckDigits(sum: Int): String {
+  val remainder = sum % 101
+  return (if (remainder == 100) 0 else remainder).paddedDigits(2)
 }

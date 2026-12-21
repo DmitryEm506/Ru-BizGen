@@ -5,6 +5,7 @@ import ru.eda.plgn.bizgen.core.generator.GeneratorResultWithEscape
 import ru.eda.plgn.bizgen.core.generator.GeneratorStr
 import ru.eda.plgn.bizgen.core.generator.impl.OgrnGenerator.randomOgrnIp
 import ru.eda.plgn.bizgen.core.generator.impl.OgrnGenerator.randomOgrnLegal
+import ru.eda.plgn.bizgen.core.utils.paddedDigits
 import kotlin.random.Random
 
 /**
@@ -66,10 +67,10 @@ private object OgrnGenerator {
     require(regCode in 1..99) { "Код региона должен быть 1-99" }
 
     val sign = if (Random.nextBoolean()) "1" else "5" // 1 или 5
-    val year = "%02d".format(Random.nextInt(0, 100)) // 00-99
-    val region = "%02d".format(regCode)
-    val inspectCode = "%02d".format(Random.nextInt(0, 100))
-    val number = "%05d".format(Random.nextInt(0, 100000))
+    val year = Random.nextInt(0, 100).paddedDigits(2) // 00-99
+    val region = regCode.paddedDigits(2)
+    val inspectCode = Random.nextInt(0, 100).paddedDigits(2)
+    val number = Random.nextInt(0, 100000).paddedDigits(5)
 
     val base = "$sign$year$region$inspectCode$number"
     val checksum = (base.toBigInteger() % 11.toBigInteger()).toString().last()
@@ -92,13 +93,13 @@ private object OgrnGenerator {
     val type = "3"
 
     // 2. Год регистрации (00-99)
-    val year = "%02d".format(Random.nextInt(0, 100))
+    val year = Random.nextInt(0, 100).paddedDigits(2)
 
     // 3. Код региона (01-99)
-    val region = "%02d".format(Random.nextInt(1, 100))
+    val region = Random.nextInt(1, 100).paddedDigits(2)
 
     // 4. Номер записи (9 цифр)
-    val number = "%09d".format(Random.nextInt(0, 1_000_000_000))
+    val number = Random.nextInt(0, 1_000_000_000).paddedDigits(9)
 
     // 5. Контрольная цифра (mod 13)
     val base = "$type$year$region$number" // 1 + 2 + 2 + 9 = 14 цифр

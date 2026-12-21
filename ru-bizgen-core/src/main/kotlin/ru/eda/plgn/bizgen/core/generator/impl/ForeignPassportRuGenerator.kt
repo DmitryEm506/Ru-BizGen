@@ -5,6 +5,7 @@ import ru.eda.plgn.bizgen.core.generator.GeneratorResultWithEscape
 import ru.eda.plgn.bizgen.core.generator.GeneratorStr
 import ru.eda.plgn.bizgen.core.generator.impl.ForeignPassportRuGeneratorInner.generateForeignPassportNumber
 import ru.eda.plgn.bizgen.core.generator.impl.ForeignPassportRuGeneratorInner.generateMrz
+import ru.eda.plgn.bizgen.core.utils.paddedDigits
 import kotlin.random.Random
 
 /**
@@ -65,7 +66,7 @@ private object ForeignPassportRuGeneratorInner {
 
   fun generateForeignPassportNumber(): String {
     val prefix = listOf("70", "71").random()
-    val rest = "%07d".format(Random.nextInt(0, 10_000_000))
+    val rest = Random.nextInt(0, 10_000_000).paddedDigits(7)
     return "$prefix$rest"
   }
 
@@ -112,14 +113,14 @@ private object ForeignPassportRuGeneratorInner {
     val year = if (Random.nextBoolean()) Random.nextInt(60, 100) else Random.nextInt(0, 6)
     val month = Random.nextInt(1, 13)
     val day = Random.nextInt(1, 29)
-    return "%02d%02d%02d".format(year, month, day)
+    return year.paddedDigits(2) + month.paddedDigits(2) + day.paddedDigits(2)
   }
 
   private fun generateRandomExpiry(): String {
     val year = Random.nextInt(26, 36)
     val month = Random.nextInt(1, 13)
     val day = Random.nextInt(1, 29)
-    return "%02d%02d%02d".format(year, month, day)
+    return year.paddedDigits(2) + month.paddedDigits(2) + day.paddedDigits(2)
   }
 
   private fun generatePersonalNumber(): String =
