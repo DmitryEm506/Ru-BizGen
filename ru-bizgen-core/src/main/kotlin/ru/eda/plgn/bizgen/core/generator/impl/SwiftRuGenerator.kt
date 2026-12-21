@@ -6,6 +6,7 @@ import ru.eda.plgn.bizgen.core.generator.GeneratorResultWithEscape
 import ru.eda.plgn.bizgen.core.generator.GeneratorStr
 import ru.eda.plgn.bizgen.core.generator.impl.SwiftRuGeneratorInner.generate11
 import ru.eda.plgn.bizgen.core.generator.impl.SwiftRuGeneratorInner.generate8
+import ru.eda.plgn.bizgen.core.utils.paddedDigits
 import kotlin.random.Random
 
 /**
@@ -62,7 +63,7 @@ private object SwiftRuGeneratorInner {
 
   fun generate8() = russianBankSwiftCodes.random()
 
-  fun generate11() = russianBankSwiftCodes.random() + "%03d".format(Random.nextInt(1, 1_000))
+  fun generate11() = russianBankSwiftCodes.random() + Random.nextInt(1, 1_000).paddedDigits(3)
 
 
   private val russianBankSwiftCodes = setOf(

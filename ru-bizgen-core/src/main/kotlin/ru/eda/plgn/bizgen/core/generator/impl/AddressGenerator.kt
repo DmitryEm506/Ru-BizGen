@@ -2,6 +2,7 @@ package ru.eda.plgn.bizgen.core.generator.impl
 
 import ru.eda.plgn.bizgen.core.generator.GeneratorResult
 import ru.eda.plgn.bizgen.core.generator.GeneratorStr
+import ru.eda.plgn.bizgen.core.utils.paddedDigits
 import ru.eda.plgn.bizgen.core.utils.withEscape
 import kotlin.random.Random
 
@@ -125,7 +126,7 @@ class AddressGenerator : GeneratorStr {
         val (region, city) = regionCityPairs.random()
 
         return Address(
-          zipCode = String.format("%06d", random.nextInt(1000000)),
+          zipCode = random.nextInt(1000000).paddedDigits(6),
           region = region,
           city = city,
           district = districts.random(),

@@ -118,15 +118,14 @@ internal class IbanGeneratorTest {
       validateIbanMod97(iban) shouldBe true
     }
   }
+}
 
-  private companion object {
-    private fun validateIbanMod97(iban: String): Boolean {
-      val moved = iban.substring(4) + iban.substring(0, 4)
-      val numeric = moved.map { char ->
-        if (char.isLetter()) (char.uppercaseChar() - 'A' + 10).toString()
-        else char.toString()
-      }.joinToString("")
-      return BigInteger(numeric).mod(BigInteger("97")).toInt() == 1
-    }
-  }
+/** Проверяет остаток по полной строке IBAN после переноса кода страны и контрольных цифр. */
+internal fun validateIbanMod97(iban: String): Boolean {
+  val moved = iban.substring(4) + iban.substring(0, 4)
+  val numeric = moved.map { char ->
+    if (char.isLetter()) (char.uppercaseChar() - 'A' + 10).toString()
+    else char.toString()
+  }.joinToString("")
+  return BigInteger(numeric).mod(BigInteger("97")).toInt() == 1
 }

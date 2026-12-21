@@ -3,6 +3,7 @@ package ru.eda.plgn.bizgen.core.generator.impl
 import ru.eda.plgn.bizgen.core.generator.GeneratorResult
 import ru.eda.plgn.bizgen.core.generator.GeneratorResultWithEscape
 import ru.eda.plgn.bizgen.core.generator.GeneratorStr
+import ru.eda.plgn.bizgen.core.utils.paddedDigits
 import kotlin.random.Random
 
 /**
@@ -33,17 +34,17 @@ class KppGenerator : GeneratorStr {
     private fun generateKpp(regionCode: Int? = null, taxOfficeCode: Int? = null): String {
       // Генерация кода региона и налоговой (первые 4 цифры)
       val taxCode = if (taxOfficeCode != null) {
-        "%04d".format(taxOfficeCode)
+        taxOfficeCode.paddedDigits(4)
       } else {
         val rc = regionCode ?: Random.nextInt(1, 100)
-        "%02d".format(rc) + "%02d".format(Random.nextInt(1, 100))
+        rc.paddedDigits(2) + Random.nextInt(1, 100).paddedDigits(2)
       }
 
       // Причина постановки (01-50)
-      val reasonCode = "%02d".format(Random.nextInt(1, 51))
+      val reasonCode = Random.nextInt(1, 51).paddedDigits(2)
 
       // Порядковый номер (000-999)
-      val serialNumber = "%03d".format(Random.nextInt(0, 1000))
+      val serialNumber = Random.nextInt(0, 1000).paddedDigits(3)
 
       return taxCode + reasonCode + serialNumber
     }

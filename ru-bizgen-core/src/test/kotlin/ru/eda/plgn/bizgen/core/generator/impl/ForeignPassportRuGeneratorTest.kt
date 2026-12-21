@@ -99,20 +99,11 @@ internal class ForeignPassportRuGeneratorTest {
       result.toEditor shouldStartWith "\"P<RUS"
     }
   }
+}
 
-  private companion object {
-    private val weights = intArrayOf(7, 3, 1)
-
-    private fun mrzCheckDigit(input: String): Char {
-      val sum = input.foldIndexed(0) { index, acc, char ->
-        val value = when {
-          char.isDigit() -> char - '0'
-          char in 'A'..'Z' -> char - 'A' + 10
-          else -> 0
-        }
-        acc + value * weights[index % 3]
-      }
-      return ('0'.code + (sum % 10)).toChar()
-    }
-  }
+/** Пересчитывает контрольную цифру цифровых полей второй строки MRZ. */
+internal fun mrzCheckDigit(input: String): Char {
+  val weights = intArrayOf(7, 3, 1)
+  val sum = input.indices.sumOf { input[it].digitToInt() * weights[it % weights.size] }
+  return (sum % 10).digitToChar()
 }

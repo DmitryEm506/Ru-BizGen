@@ -5,6 +5,7 @@ import ru.eda.plgn.bizgen.core.generator.GeneratorResultWithEscape
 import ru.eda.plgn.bizgen.core.generator.GeneratorStr
 import ru.eda.plgn.bizgen.core.generator.impl.PassportRuGeneratorInner.generatePassportNumber
 import ru.eda.plgn.bizgen.core.generator.impl.PassportRuGeneratorInner.generatePassportSeries
+import ru.eda.plgn.bizgen.core.utils.paddedDigits
 import kotlin.random.Random
 
 /**
@@ -54,9 +55,9 @@ private object PassportRuGeneratorInner {
 
   fun generatePassportSeries(): String {
     val regionCode = okatoRegionCodes.random()
-    val yearCode = "%02d".format(Random.nextInt(14, 27))
+    val yearCode = Random.nextInt(14, 27).paddedDigits(2)
     return "$regionCode$yearCode"
   }
 
-  fun generatePassportNumber(): String = "%06d".format(Random.nextInt(0, 1_000_000))
+  fun generatePassportNumber(): String = Random.nextInt(0, 1_000_000).paddedDigits(6)
 }

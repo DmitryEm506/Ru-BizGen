@@ -4,6 +4,7 @@ import ru.eda.plgn.bizgen.core.generator.GeneratorResult
 import ru.eda.plgn.bizgen.core.generator.GeneratorResultWithEscape
 import ru.eda.plgn.bizgen.core.generator.GeneratorStr
 import ru.eda.plgn.bizgen.core.generator.impl.IbanTurkishGenerator.IbanGenerator.randomTurkishIBAN
+import ru.eda.plgn.bizgen.core.utils.paddedDigits
 import java.math.BigInteger
 
 /**
@@ -94,7 +95,7 @@ class IbanTurkishGenerator : GeneratorStr {
       val mod97 = BigInteger(numeric).mod(BigInteger("97")).toInt()
 
       // 4. Контрольное число = 98 - mod97
-      return "%02d".format(98 - mod97)
+      return (98 - mod97).paddedDigits(2)
     }
   }
 }
