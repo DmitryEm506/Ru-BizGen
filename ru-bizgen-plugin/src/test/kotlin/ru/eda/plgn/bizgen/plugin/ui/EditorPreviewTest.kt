@@ -83,6 +83,22 @@ internal class EditorPreviewTest : BaseIdeaTest(openProject = true) {
 
   @ParameterizedTest
   @ValueSource(strings = ["\"", "'", ""])
+  @DisplayName("ОКТМО-8 Барнаула сохраняет ведущий ноль в буфере и редакторе")
+  fun oktmo8Preview(quote: String) {
+    val code = "01701000"
+    checkInsertion(GeneratorResultWithEscape(code), quote, "$quote$code$quote")
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["\"", "'", ""])
+  @DisplayName("ОКТМО-11 Барнаула сохраняет ведущий ноль в буфере и редакторе")
+  fun oktmo11Preview(quote: String) {
+    val code = "01701000001"
+    checkInsertion(GeneratorResultWithEscape(code), quote, "$quote$code$quote")
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["\"", "'", ""])
   @DisplayName("страна в виде комментария или строки")
   fun countryPreview(quote: String) {
     val country = "Country(code=004, alpha2Code=AF, alpha3Code=AFG, name=АФГАНИСТАН, engName=AFGHANISTAN)"

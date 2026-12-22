@@ -14,6 +14,6 @@ class Oktmo11GeneratorInfo : GeneratorStrInfo(
   name = "ОКТМО (11)",
   generator = Oktmo11Generator(),
   category = GeneratorCategory.LEGAL,
-  detailedDescription = "ОКТМО (11 цифр) — общероссийский классификатор территорий муниципальных образований. Формат для населённых пунктов.",
-  example = "46000000169",
+  detailedDescription = "ОКТМО (11 цифр) всех городов раздела 2 классификатора. Росстат, срез от 01.10.2026.",
+  example = "01701000001",
 )

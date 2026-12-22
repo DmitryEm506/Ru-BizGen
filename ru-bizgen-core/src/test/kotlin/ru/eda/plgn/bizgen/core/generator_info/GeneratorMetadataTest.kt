@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import ru.eda.plgn.bizgen.core.generator.DictionaryGenerator
 import ru.eda.plgn.bizgen.core.generator.impl.shouldMatchCorrespondentAccount
 import ru.eda.plgn.bizgen.core.utils.LuhnAlgorithm
 import java.math.BigInteger
@@ -263,14 +264,17 @@ internal class GeneratorMetadataTest {
     }
 
     @Test
-    internal fun `Should have correct length for Oktmo examples`() {
+    internal fun `Should describe the Rosstat snapshot and use Barnaul codes from it`() {
       val info8 = findInfo("Oktmo8_")
-      info8.example.length shouldBe 8
-      info8.example.all { it.isDigit() } shouldBe true
-
       val info11 = findInfo("Oktmo11_")
-      info11.example.length shouldBe 11
-      info11.example.all { it.isDigit() } shouldBe true
+      assertEquals("01701000", info8.example)
+      assertEquals("01701000001", info11.example)
+      assertTrue("муниципальных образований" in info8.detailedDescription)
+      assertTrue("всех городов" in info11.detailedDescription)
+      for (info in listOf(info8, info11)) {
+        assertTrue("Росстат" in info.detailedDescription && "01.10.2026" in info.detailedDescription)
+        assertTrue(info.example in (info.generator as DictionaryGenerator).distinctValues)
+      }
     }
   }
 

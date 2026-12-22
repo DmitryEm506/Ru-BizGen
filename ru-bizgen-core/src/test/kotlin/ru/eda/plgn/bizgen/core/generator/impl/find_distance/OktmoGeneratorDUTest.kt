@@ -15,10 +15,10 @@ internal class OktmoGeneratorDUTest {
   @Nested
   @DisplayName("Testing scope: Oktmo8GeneratorCases")
   inner class Oktmo8GeneratorCases :
-    Percentile95DistanceUniqStrTest(generator = Oktmo8Generator(), distanceLimit = 1..5, minimalUniqueDistance = 4)
+    Percentile95DistanceUniqStrTest(generator = Oktmo8Generator(), distanceLimit = 1..12, minimalUniqueDistance = 10)
 
   @Nested
   @DisplayName("Testing scope: Oktmo11GeneratorCases")
   inner class Oktmo11GeneratorCases :
-    Percentile95DistanceUniqStrTest(generator = Oktmo11Generator(), distanceLimit = 1..5, minimalUniqueDistance = 5)
+    Percentile95DistanceUniqStrTest(generator = Oktmo11Generator(), distanceLimit = 1..12, minimalUniqueDistance = 10)
 }
