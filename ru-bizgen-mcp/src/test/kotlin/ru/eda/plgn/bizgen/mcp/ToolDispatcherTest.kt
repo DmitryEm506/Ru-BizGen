@@ -7,6 +7,7 @@ import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -23,6 +24,8 @@ import ru.eda.plgn.bizgen.core.generator.GeneratorResult
 import ru.eda.plgn.bizgen.core.generator_info.GeneratorCategory
 import ru.eda.plgn.bizgen.core.generator_info.GeneratorInfo
 import ru.eda.plgn.bizgen.core.generator_info.GeneratorInfoProvider
+import ru.eda.plgn.bizgen.core.generator_info.impl.oktmo.Oktmo11GeneratorInfo
+import ru.eda.plgn.bizgen.core.generator_info.impl.oktmo.Oktmo8GeneratorInfo
 import java.util.concurrent.Executors
 
 /**
@@ -38,6 +41,26 @@ internal class ToolDispatcherTest {
   @Nested
   @DisplayName("10.1 Одиночное выполнение для всех генераторов")
   inner class SingleExecutionCases {
+
+    @Test
+    @DisplayName("Обе формы ответа сохраняют ведущий ноль ОКТМО Барнаула")
+    internal fun singleOktmo() {
+      for (info in listOf(Oktmo8GeneratorInfo(), Oktmo11GeneratorInfo())) {
+        val dictionary = info.generator as DictionaryGenerator
+        assertTrue(info.example in dictionary.distinctValues)
+        val fixed = object : GeneratorInfo<String> by info {
+          override val generator = object : DictionaryGenerator by dictionary {
+            override val distinctValues = listOf(info.example)
+          }
+        }
+        with(ToolDispatcher.execute(info.category, TypeKeyResolver.resolve(info), 1, listOf(fixed))) {
+          assertTrue(isError != true)
+          assertEquals(info.example, (content.single() as TextContent).text)
+          val data = checkNotNull(structuredContent).jsonObject
+          assertEquals(JsonPrimitive(info.example), data.getValue("values").jsonArray.single())
+        }
+      }
+    }
 
     @Test
     internal fun `Should execute all generators without errors`() {
@@ -123,19 +146,30 @@ internal class ToolDispatcherTest {
   }
 
   @Test
-  @DisplayName("Одновременные полные выборки не меняют общий снимок")
+  @DisplayName("Одновременные максимальные выборки не меняют общий снимок")
   internal fun concurrentDictionaries() {
-    val info = infos.single { TypeKeyResolver.resolve(it) == "oktmo8" }
+    checkConcurrentBatches("oktmo8", 1000)
+    checkConcurrentBatches("country", 246)
+  }
+
+  private fun checkConcurrentBatches(type: String, count: Int) {
+    val info = infos.single { TypeKeyResolver.resolve(it) == type }
     val dictionary = info.generator as DictionaryGenerator
     val original = dictionary.distinctValues.toList()
+    val expected = original.toSet()
     Executors.newFixedThreadPool(4).use { pool ->
       val requests = List(8) {
         pool.submit<List<String>> {
-          val response = ToolDispatcher.execute(info.category, "oktmo8", original.size, infos)
+          val response = ToolDispatcher.execute(info.category, type, count, infos)
           checkNotNull(response.structuredContent).jsonObject.getValue("values").jsonArray.map { it.jsonPrimitive.content }
         }
       }
-      requests.forEach { assertEquals(original.toSet(), it.get().toSet()) }
+      for (request in requests) {
+        val values = request.get()
+        assertEquals(count, values.size)
+        assertEquals(count, values.toSet().size)
+        assertTrue(expected.containsAll(values))
+      }
     }
     assertEquals(original, dictionary.distinctValues)
   }

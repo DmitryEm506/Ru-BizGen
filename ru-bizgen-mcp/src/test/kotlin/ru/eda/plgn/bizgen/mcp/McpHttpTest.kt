@@ -50,6 +50,7 @@ internal class McpHttpTest {
     }
   }
   private val infos = GeneratorInfoProvider.generatorInfos
+  private val dictionaryLimits = mapOf("country" to 246, "swift_ru8" to 100, "oktmo8" to 1000, "oktmo11" to 1000)
   private val server = bizGenHttpServer("127.0.0.1", 0, infos + probe, "test")
   private val client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()
   private lateinit var uri: URI
@@ -133,31 +134,37 @@ internal class McpHttpTest {
       assertEquals(expected.map(TypeKeyResolver::resolve), type.getValue("enum").jsonArray.map { it.jsonPrimitive.content })
       val descriptions = type.getValue("description").jsonPrimitive.content.split("\n\n")
       for (info in expected) {
-        val dictionary = info.generator as? DictionaryGenerator ?: continue
-        val line = descriptions.single { it.startsWith("${TypeKeyResolver.resolve(info)}:") }
-        assertTrue(line.contains("Максимум для count — ${dictionary.distinctValues.size}."), line)
+        if (info.generator !is DictionaryGenerator) continue
+        val key = TypeKeyResolver.resolve(info)
+        val line = descriptions.single { it.startsWith("$key:") }
+        assertTrue(line.contains("Максимум для count — ${dictionaryLimits.getValue(key)}."), line)
       }
     }
   }
 
   @Test
-  @DisplayName("Справочники допускают короткий и полный пакет, отклоняют лишнее значение")
+  @DisplayName("Справочники допускают короткий и максимальный пакет, отклоняют лишнее значение")
   fun dictionaries() {
-    val requests = mapOf("country" to 6, "swift_ru8" to 4, "oktmo8" to 5, "oktmo11" to 6)
+    val requests = mapOf("country" to 6, "swift_ru8" to 4, "oktmo8" to 11, "oktmo11" to 11)
     for (entry in requests) {
       val type = entry.key
       val count = entry.value
       val generator = infos.single { TypeKeyResolver.resolve(it) == type }.generator as DictionaryGenerator
       val expected = generator.distinctValues.toSet()
-      val limit = expected.size
+      val limit = dictionaryLimits.getValue(type)
       val sample = success(call(type, count.toString()), type, count)
       assertTrue(expected.containsAll(sample))
-      assertEquals(expected, success(call(type, limit.toString()), type, limit).toSet())
+      val batch = success(call(type, limit.toString()), type, limit)
+      if (expected.size <= limit) assertEquals(expected, batch.toSet())
+      else assertTrue(expected.containsAll(batch))
+
       val error = call(type, (limit + 1).toString())
       assertEquals("true", error["isError"].toString())
       assertFalse("structuredContent" in error)
       val message = text(error)
-      assertTrue(type in message && limit.toString() in message && "count" in message, message)
+      assertTrue("count" in message && limit.toString() in message, message)
+      if (limit < 1000) assertTrue(type in message, message)
+      else assertTrue("от 1 до 1000" in message, message)
     }
   }
 

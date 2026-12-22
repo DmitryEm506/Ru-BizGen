@@ -14,6 +14,6 @@ class Oktmo8GeneratorInfo : GeneratorStrInfo(
   name = "ОКТМО (8)",
   generator = Oktmo8Generator(),
   category = GeneratorCategory.LEGAL,
-  detailedDescription = "ОКТМО (8 цифр) — общероссийский классификатор территорий муниципальных образований. Формат для муниципальных образований.",
-  example = "73401000",
+  detailedDescription = "ОКТМО (8 цифр) муниципальных образований, в состав которых входят города. Росстат, срез от 01.10.2026.",
+  example = "01701000",
 )
