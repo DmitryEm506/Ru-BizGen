@@ -1,12 +1,35 @@
 package ru.eda.plgn.bizgen.plugin.settings
 
+import com.intellij.driver.client.Remote
+import com.intellij.driver.model.OnDispatcher
 import com.intellij.driver.sdk.ui.components.UiComponent
 import com.intellij.driver.sdk.ui.components.common.IdeaFrameUI
 import com.intellij.driver.sdk.ui.components.common.ideFrame
+import com.intellij.driver.sdk.ui.components.settings.SettingsDialogUiComponent
 import com.intellij.driver.sdk.ui.components.settings.settingsDialog
+import com.intellij.driver.sdk.ui.shouldBe
+import com.intellij.driver.sdk.waitNotNull
 import com.intellij.ide.starter.models.IDEStartResult
 import ru.eda.plgn.bizgen.plugin.base.BaseUIIntegrationTest
 import java.nio.file.Path
+
+/** Выбирает страницу по имени в дереве, независимо от прокрутки и положения мыши. */
+internal fun SettingsDialogUiComponent.openRuBizGenSettings() {
+  if (!isFocused()) toFront()
+  shouldBe("Окно настроек получило фокус") { isFocused() }
+  settingsTree.expandPath("Tools")
+  val page = waitNotNull("В разделе Tools доступна страница Ru BizGen") {
+    settingsTree.findExpandedPath("Tools", "Ru BizGen", fullMatch = true)
+  }
+  val tree = driver.cast(settingsTree.component, SettingsTreeRef::class)
+  driver.withContext(OnDispatcher.EDT) { tree.setSelectionRow(page.row) }
+}
+
+/** В Driver SDK 261 выбор строки дерева по индексу доступен через Swing. */
+@Remote("javax.swing.JTree")
+internal interface SettingsTreeRef {
+  fun setSelectionRow(row: Int)
+}
 
 /**
  * Абстракция для тестирования настроек плагина.
@@ -20,7 +43,7 @@ abstract class RuBizGenSettingsUITest : BaseUIIntegrationTest() {
       ideFrame {
         openSettingsDialog()
         settingsDialog {
-          openTreeSettingsSection("Tools", "Ru BizGen")
+          openRuBizGenSettings()
           content(contentAction)
         }
       }
@@ -48,7 +71,7 @@ abstract class RuBizGenSettingsUITest : BaseUIIntegrationTest() {
       ideFrame {
         openSettingsDialog()
         settingsDialog {
-          openTreeSettingsSection("Tools", "Ru BizGen")
+          openRuBizGenSettings()
         }
         block()
       }

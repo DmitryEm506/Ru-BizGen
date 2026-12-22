@@ -16,9 +16,10 @@ import javax.swing.JComponent
 /**
  * Компонент настройки опции уведомления и копирования в буфер.
  *
+ * @param onEscapeCharChanged обновляет пример после сохранения обрамления
  * @author Dmitry_Emelyanenko
  */
-class NotificationAndClipboardSettingsComponent {
+class NotificationAndClipboardSettingsComponent(private val onEscapeCharChanged: () -> Unit = {}) {
 
   /** Компонент настройки опции уведомления и копирования в буфер. */
   fun createComponent(): JComponent {
@@ -55,21 +56,26 @@ class NotificationAndClipboardSettingsComponent {
       val escapeCharService = getBizGenService<EscapeCharSettingsService>()
       var currentChar = escapeCharService.getEscapeChar()
 
+      fun selectEscapeChar(value: String) {
+        escapeCharService.setEscapeChar(value)
+        onEscapeCharChanged()
+      }
+
       buttonsGroup("Символ обрамления при вставке в редактор") {
         row {
           radioButton("Двойные кавычки (\")", "\"")
             .selected(currentChar == "\"")
-            .actionListener { _, _ -> escapeCharService.setEscapeChar("\"") }
+            .actionListener { _, _ -> selectEscapeChar("\"") }
         }
         row {
           radioButton("Одинарные кавычки (')", "'")
             .selected(currentChar == "'")
-            .actionListener { _, _ -> escapeCharService.setEscapeChar("'") }
+            .actionListener { _, _ -> selectEscapeChar("'") }
         }
         row {
           radioButton("Без обрамления", "")
             .selected(currentChar == "")
-            .actionListener { _, _ -> escapeCharService.setEscapeChar("") }
+            .actionListener { _, _ -> selectEscapeChar("") }
         }
       }.bind({ currentChar }, { currentChar = it })
     }

@@ -1,13 +1,19 @@
 package ru.eda.plgn.bizgen.plugin.settings
 
+import com.intellij.driver.client.Remote
+import com.intellij.driver.model.OnDispatcher
+import com.intellij.driver.sdk.ui.components.UiComponent
+import com.intellij.driver.sdk.ui.components.common.editor
 import com.intellij.driver.sdk.ui.components.elements.list
 import com.intellij.driver.sdk.ui.present
 import com.intellij.driver.sdk.ui.shouldBe
+import com.intellij.driver.sdk.waitNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import ru.eda.plgn.bizgen.plugin.base.finder_ext.inplaceButtonByAccessibleName
-import ru.eda.plgn.bizgen.plugin.base.finder_ext.inplaceButtonByAccessibleNameAndPerform
+import ru.eda.plgn.bizgen.plugin.base.finder_ext.radioButtonByVisibleText
 import java.nio.file.Path
 import javax.swing.JList
 import kotlin.time.Duration.Companion.seconds
@@ -95,28 +101,79 @@ internal class ActionResultPreviewComponentUITest : RuBizGenSettingsUITest() {
   }
 
   @Test
-  internal fun `Should Driver UI - refresh preview via Generate button`(@TempDir projectDir: Path) {
+  @DisplayName("Обрамление до выбора генератора и после повторной генерации")
+  internal fun changePreviewMode(@TempDir projectDir: Path) {
     workWithRuBizGenSettings("generateRefresh", projectDir) {
       val actionList = list { byType(JList::class.java) }
+      selectMode("Без обрамления")
+      editor().shouldBe("До выбора генератора остаётся приглашение") { text == "Выберите генератор" }
+      val generators = driver.cast(actionList.component, PreviewListRef::class)
+      driver.withContext(OnDispatcher.EDT) { generators.setSelectedIndex(0) }
+      actionList.shouldBe("Выбран UUID") { isSelectedIndex(0) }
+      val uuid = waitForPreview("", UUID_PATTERN)
 
-      actionList.clickItemAtIndex(0)
+      val sameUuid = Regex(Regex.escape(uuid))
+      selectMode("Двойные кавычки (\")")
+      waitForPreview("\"", sameUuid)
+      selectMode("Одинарные кавычки (')")
+      waitForPreview("'", sameUuid)
+      selectMode("Без обрамления")
+      waitForPreview("", sameUuid)
+      selectMode("Двойные кавычки (\")")
+      waitForPreview("\"", sameUuid)
 
-      // Дожидаемся первоначального рендера preview
-      waitOneContainsText(
-        "Общая длина вставляемого текста",
-        "Preview should render after selecting generator",
-        timeout = 15.seconds,
-      )
-
-      // Нажатие Generate → повторная генерация (seed = Random.nextInt()) → re-render
-      inplaceButtonByAccessibleNameAndPerform("Generate")
-
-      // После refresh preview должен содержать результат (возможно с другим значением)
-      waitOneContainsText(
-        "Общая длина вставляемого текста",
-        "Preview should re-render after clicking Generate button",
-        timeout = 15.seconds,
-      )
+      selectMode("Одинарные кавычки (')")
+      waitForPreview("'", sameUuid)
+      val generate = driver.cast(inplaceButtonByAccessibleName("Generate").component, GenerateButtonRef::class)
+      driver.withContext(OnDispatcher.EDT) { generate.doClick() }
+      waitForPreview("'", UUID_PATTERN)
+      driver.withContext(OnDispatcher.EDT) { generators.setSelectedIndex(1) }
+      actionList.shouldBe("Выбран расчётный счёт") { isSelectedIndex(1) }
+      waitForPreview("'", Regex("[0-9]{20}"))
     }
   }
+
+  private fun UiComponent.selectMode(label: String) {
+    radioButtonByVisibleText(label).apply {
+      val button = driver.cast(component, PreviewRadioButtonRef::class)
+      driver.withContext(OnDispatcher.EDT) { button.doClick() }
+      shouldBe("Выбран режим $label") { isSelected }
+    }
+  }
+
+  private fun UiComponent.waitForPreview(quote: String, pattern: Regex): String {
+    val preview = editor()
+    return waitNotNull("Текст вставки, длина и значение для буфера согласованы ($pattern, '$quote')", 15.seconds) {
+      val text = preview.text
+      val raw = text.substringAfterLast(":\n")
+      val expected = "$quote$raw$quote"
+      raw.takeIf {
+        pattern.matches(it) &&
+          text.startsWith("Общая длина вставляемого текста: ${expected.length}\n") &&
+          text.contains("Вставляемый текст в редактор:\n$expected\n\n")
+      }
+    }
+  }
+
+  private companion object {
+    val UUID_PATTERN = Regex("[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
+  }
+}
+
+/** Выбор в списке генераторов через Swing вызывает штатный слушатель выделения. */
+@Remote("javax.swing.JList")
+internal interface PreviewListRef {
+  fun setSelectedIndex(index: Int)
+}
+
+/** Нажатие переключателя в тестовой IDE без перемещения системного указателя. */
+@Remote("javax.swing.JRadioButton")
+internal interface PreviewRadioButtonRef {
+  fun doClick()
+}
+
+/** Нажатие Generate через обработчик кнопки предпросмотра. */
+@Remote("com.intellij.ui.InplaceButton")
+internal interface GenerateButtonRef {
+  fun doClick()
 }

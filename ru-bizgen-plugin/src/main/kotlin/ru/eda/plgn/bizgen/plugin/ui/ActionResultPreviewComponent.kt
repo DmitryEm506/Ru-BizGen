@@ -14,7 +14,9 @@ import com.intellij.ui.dsl.builder.RightGap
 import com.intellij.ui.dsl.builder.panel
 import com.intellij.util.ui.JBUI
 import ru.eda.plgn.bizgen.core.generator.Generator
+import ru.eda.plgn.bizgen.core.generator.GeneratorResult
 import ru.eda.plgn.bizgen.plugin.actions.BizGenSelectedActionEvent
+import ru.eda.plgn.bizgen.plugin.escapechar.editorText
 import java.awt.BorderLayout
 import javax.swing.JLabel
 import javax.swing.JPanel
@@ -31,6 +33,7 @@ class ActionResultPreviewComponent : Disposable {
 
   /** Выбранный генератор. */
   private var selectedGenerator: Generator<*>? = null
+  private var currentResult: GeneratorResult<*>? = null
 
   /** Содержит результат работы генератора. */
   private lateinit var previewEditor: EditorEx
@@ -58,7 +61,7 @@ class ActionResultPreviewComponent : Disposable {
       cell(separatorPanel)
 
       refreshButton = InplaceButton("Generate", AllIcons.Actions.Refresh) {
-        updatePreviewTextByGenerator()
+        generateExample()
       }
       cell(refreshButton).align(AlignX.RIGHT)
     }
@@ -96,22 +99,28 @@ class ActionResultPreviewComponent : Disposable {
       selectedGenerator = action.generator
       actionIdLabel.text = "ActionID: ${action.id}"
       uniqueDistanceLabel.text = "${action.generator.uniqueDistance}"
-      updatePreviewTextByGenerator()
+      generateExample()
     }
   }
 
-  private fun updatePreviewTextByGenerator() {
-    val result = selectedGenerator?.generate() ?: return
+  private fun generateExample() {
+    currentResult = selectedGenerator?.generate() ?: return
+    refreshPreview()
+  }
 
-    val resultText = """
-      Общая длина вставляемого текста: ${result.toEditor.length}
-      
-      Вставляемый текст в редактор:
-      ${result.toEditor}
-      
-      Копируемый в текст в буфер обмена:
-      ${result.toClipboard}
-      """.trimIndent()
+  /** Применяет текущее обрамление к уже сгенерированному примеру. */
+  internal fun refreshPreview() {
+    val result = currentResult ?: return
+    val text = result.editorText()
+    val resultText = buildString {
+      appendLine("Общая длина вставляемого текста: ${text.length}")
+      appendLine()
+      appendLine("Вставляемый текст в редактор:")
+      appendLine(text)
+      appendLine()
+      appendLine("Текст для буфера обмена:")
+      append(result.toClipboard)
+    }
 
     runWriteAction {
       previewEditor.document.setTextInReadOnly(resultText)
