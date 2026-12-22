@@ -25,6 +25,7 @@ import org.junit.jupiter.api.io.TempDir
 import ru.eda.plgn.bizgen.plugin.base.BaseUIIntegrationTest
 import ru.eda.plgn.bizgen.plugin.base.finder_ext.radioButtonByVisibleText
 import ru.eda.plgn.bizgen.plugin.settings.CheckBoxListRef
+import ru.eda.plgn.bizgen.plugin.settings.openRuBizGenSettings
 import java.awt.Point
 import java.nio.file.Files
 import java.nio.file.Path
@@ -181,11 +182,7 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
    *
    * 1. Settings → `Без обрамления` radio → close Settings (OK).
    * 2. `openFile` → `invokeAction(BizGenMainAction)` → popup → `clickItemAtIndex(0)`.
-   * 3. `waitFor` проверяет, что текст редактора непустой и НЕ начинается с `"`
-   *    (escape char = `""` → `"$escapeChar${rsp.toClipboard}$escapeChar"` = raw value).
-   *
-   * Контраст с Этапом 4 (default escape = `"` → `rsp.toEditor` = double-quoted).
-   * Ветка: `escapeChar != "\""` (`GeneratorAction.kt:61-62`).
+   * 3. Дожидаемся вставки UUID без обрамления.
    */
   @Test
   internal fun `Should Driver UI - insert raw value when escape char disabled`(@TempDir projectDir: Path) {
@@ -196,9 +193,12 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
       ideFrame {
         openSettingsDialog()
         settingsDialog {
-          openTreeSettingsSection("Tools", "Ru BizGen")
+          openRuBizGenSettings()
           content {
-            radioButtonByVisibleText("Без обрамления").click()
+            radioButtonByVisibleText("Без обрамления").apply {
+              click()
+              shouldBe("Вставка без обрамления включена") { isSelected }
+            }
           }
           okButton.click()
         }
@@ -217,7 +217,7 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
         waitFor("Editor should contain raw (unquoted) inserted text when escape char is disabled", 15.seconds) {
           val text = driver.service<FileEditorManager>(driver.singleProject())
             .getSelectedTextEditor()?.getDocument()?.getText()
-          text != null && text.isNotBlank() && !text.startsWith("\"")
+          text != null && text.matches(Regex("[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"))
         }
       }
     }

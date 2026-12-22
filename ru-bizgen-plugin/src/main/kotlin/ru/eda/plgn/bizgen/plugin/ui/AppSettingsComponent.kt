@@ -34,13 +34,15 @@ class AppSettingsComponent : Disposable {
    */
   fun createComponent(): JPanel = mainPanel
 
-  private fun createNotifyAndPreviewPanel(): JPanel = FormBuilder.createFormBuilder()
-    .addComponent(NotificationAndClipboardSettingsComponent().createComponent())
-    .addComponentFillVertically(JPanel(), 0)
-    .addComponent(
-      ActionResultPreviewComponent()
-        .also { Disposer.register(this, it) }.rootComponent
-    ).panel
+  private fun createNotifyAndPreviewPanel(): JPanel {
+    val preview = ActionResultPreviewComponent()
+    Disposer.register(this, preview)
+    return FormBuilder.createFormBuilder()
+      .addComponent(NotificationAndClipboardSettingsComponent(preview::refreshPreview).createComponent())
+      .addComponentFillVertically(JPanel(), 0)
+      .addComponent(preview.rootComponent)
+      .panel
+  }
 
   /** Освобождение ресурса. */
   override fun dispose() = Unit
