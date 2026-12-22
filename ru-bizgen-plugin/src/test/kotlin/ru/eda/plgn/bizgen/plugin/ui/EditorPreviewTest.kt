@@ -4,13 +4,12 @@ import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.ide.CopyPasteManager
 import com.intellij.testFramework.PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue
 import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.junit5.TestDisposable
-import com.intellij.testFramework.junit5.fixture.editorFixture
-import com.intellij.testFramework.junit5.fixture.psiFileFixture
 import com.intellij.ui.InplaceButton
 import com.intellij.util.ui.UIUtil
 import io.mockk.every
@@ -40,8 +39,8 @@ import javax.swing.JRadioButton
 import javax.swing.SwingUtilities
 
 /** Сверяет документ предпросмотра с фактической вставкой на фиксированных результатах. */
-internal class EditorPreviewTest : BaseIdeaTest() {
-  private val editorFixture = sourceRootFixture.psiFileFixture("preview.txt", "").editorFixture()
+internal class EditorPreviewTest : BaseIdeaTest(openProject = true) {
+  private lateinit var editor: Editor
   private val configurable = AppSettingsConfigurable()
   private lateinit var panel: JComponent
   private val clipboard: String?
@@ -64,10 +63,13 @@ internal class EditorPreviewTest : BaseIdeaTest() {
     @Suppress("UsePropertyAccessSyntax")
     CopyPasteManager.getInstance().setContents(StringSelection("маркер"))
     panel = configurable.createComponent()
+    val factory = EditorFactory.getInstance()
+    editor = factory.createEditor(factory.createDocument(""), projectFixture.get())
   }
 
   @AfterEach
   fun closeSettings() {
+    if (::editor.isInitialized) EditorFactory.getInstance().releaseEditor(editor)
     configurable.disposeUIResources()
   }
 
@@ -169,7 +171,6 @@ internal class EditorPreviewTest : BaseIdeaTest() {
   }
 
   private fun insert(action: BaseGeneratorAction<*>): String {
-    val editor = editorFixture.get()
     val context = SimpleDataContext.builder()
       .add(CommonDataKeys.EDITOR, editor)
       .add(CommonDataKeys.PROJECT, projectFixture.get())

@@ -2,6 +2,7 @@ package ru.eda.plgn.bizgen.plugin
 
 import com.intellij.driver.client.Remote
 import com.intellij.driver.client.service
+import com.intellij.driver.model.OnDispatcher
 import com.intellij.driver.sdk.FileEditorManager
 import com.intellij.driver.sdk.invokeAction
 import com.intellij.driver.sdk.openFile
@@ -19,7 +20,9 @@ import com.intellij.driver.sdk.ui.present
 import com.intellij.driver.sdk.ui.shouldBe
 import com.intellij.driver.sdk.waitFor
 import com.intellij.driver.sdk.waitNotNull
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import ru.eda.plgn.bizgen.plugin.base.BaseUIIntegrationTest
@@ -48,6 +51,9 @@ import kotlin.time.Duration.Companion.seconds
  * @author Dmitry_Emelyanenko
  */
 internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
+  private val uuidPattern = "[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"
+  private val rawUuid = Regex(uuidPattern)
+  private val quotedUuid = Regex("\"$uuidPattern\"")
 
   /**
    * Smoke: вызов главного действия → popup появляется.
@@ -92,22 +98,40 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
     }
   }
 
-  /**
-   * Insert to editor: выбор генератора в popup → вставка значения в редактор.
-   *
-   * 1. Создаёт пустой текстовый файл в проекте и открывает его в редакторе (`openFile`).
-   * 2. `invokeAction(BizGenMainAction)` → popup.
-   * 3. `clickItemAtIndex(0)` → `BaseGeneratorAction.actionPerformed` →
-   *    `invokeLater { WriteCommandAction.runWriteCommandAction { editor.document.insertString } }`.
-   * 4. `waitFor` проверяет, что текст редактора стал непустым (через `@Remote FileEditorManager`).
-   *
-   * Верификация через `@Remote` на `FileEditorManager.getSelectedTextEditor().getDocument().getText()` —
-   * чтение текста редактора из IDE-процесса, без зависимости от UI accessibility hierarchy.
-   * Вставка асинхронна (`invokeLater`), поэтому polling обязателен.
-   *
-   * Требует открытого редактора в data context — без него `actionPerformed` возвращается early
-   * (`event.getData(CommonDataKeys.EDITOR) ?: return`). Файл создаётся в `projectDir` до старта IDE.
-   */
+  @Test
+  @DisplayName("Замена выделения через меню и отмена одной командой")
+  internal fun `Should replace editor selection and undo in one command`(@TempDir projectDir: Path) {
+    val fileName = "scratch.txt"
+    Files.writeString(projectDir.resolve(fileName), "ABCD")
+    runIdea("replaceSelection", projectDir) {
+      ideFrame {
+        driver.openFile(fileName, waitForCodeAnalysis = false)
+        val manager = driver.service<FileEditorManager>(driver.singleProject())
+        val editor = waitNotNull("Открыт редактор scratch.txt", 15.seconds) { manager.getSelectedTextEditor() }
+        driver.withContext(OnDispatcher.EDT) {
+          editor.getCaretModel().moveToOffset(3)
+          editor.getSelectionModel().setSelection(1, 3)
+          assertEquals("BC", editor.getSelectionModel().getSelectedText())
+        }
+
+        driver.invokeAction("ru.eda.plgn.bizgen.BizGenMainAction")
+        val menu = popup()
+        menu.shouldBe("Открыто меню генераторов", present)
+        menu.list { byType(JList::class.java) }.clickItemAtIndex(0)
+
+        val expected = Regex("A\"$uuidPattern\"D")
+        waitFor("UUID в кавычках заменил выделение BC", 15.seconds) {
+          driver.withContext(OnDispatcher.EDT) { editor.getDocument().getText().matches(expected) }
+        }
+        driver.invokeAction($$"$Undo")
+        waitFor("Один Undo восстановил исходный текст", 15.seconds) {
+          editor.getDocument().getText() == "ABCD"
+        }
+      }
+    }
+  }
+
+  /** Выбор генератора в меню вставляет UUID в пустой документ. */
   @Test
   internal fun `Should Driver UI - insert generated value to editor via popup`(@TempDir projectDir: Path) {
     val testFileName = "scratch.txt"
@@ -127,28 +151,13 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
 
         waitFor("Editor should contain inserted text after selecting generator from popup", 15.seconds) {
           val editor = driver.service<FileEditorManager>(driver.singleProject()).getSelectedTextEditor()
-          editor?.getDocument()?.getText()?.isNotBlank() == true
+          editor?.getDocument()?.getText()?.matches(quotedUuid) == true
         }
       }
     }
   }
 
-  /**
-   * Clipboard copy: выбор генератора в popup → копирование значения в буфер обмена.
-   *
-   * 1. Создаёт пустой текстовый файл и открывает его (нужен активный editor в data context).
-   * 2. Устанавливает маркер в буфер (`copyToClipboard`) для обнаружения изменения.
-   * 3. `invokeAction(BizGenMainAction)` → popup → `clickItemAtIndex(0)` →
-   *    `BaseGeneratorAction.actionPerformed` → `CopyPasteManager.setContents`.
-   * 4. `waitFor` проверяет, что буфер изменился с маркера на сгенерированное значение.
-   *
-   * Верификация через `Driver.getClipboardText()` — чтение system clipboard.
-   * Копирование синхронно в `actionPerformed` (после `invokeLater` для insert),
-   * но robot-click async → polling обязателен.
-   *
-   * Копирование условно: `getBizGenService<BizGenClipboardSettingsServiceView>().needToIns()`
-   * (default `true`). В свежей IDE с плагином настройки по умолчанию применяются автоматически.
-   */
+  /** Буфер содержит тот же UUID, который вставлен в документ, без кавычек. */
   @Test
   internal fun `Should Driver UI - copy generated value to clipboard via popup`(@TempDir projectDir: Path) {
     val testFileName = "scratch.txt"
@@ -170,8 +179,9 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
         actionList.clickItemAtIndex(0)
 
         waitFor("Clipboard should contain generated value after selecting generator from popup", 15.seconds) {
-          val clipboardText = driver.getClipboardText().toString()
-          clipboardText != marker && clipboardText.isNotBlank()
+          val editor = driver.service<FileEditorManager>(driver.singleProject()).getSelectedTextEditor()
+          val value = driver.getClipboardText().toString()
+          value.matches(rawUuid) && editor?.getDocument()?.getText() == "\"$value\""
         }
       }
     }
@@ -217,22 +227,13 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
         waitFor("Editor should contain raw (unquoted) inserted text when escape char is disabled", 15.seconds) {
           val text = driver.service<FileEditorManager>(driver.singleProject())
             .getSelectedTextEditor()?.getDocument()?.getText()
-          text != null && text.matches(Regex("[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"))
+          text != null && text.matches(rawUuid)
         }
       }
     }
   }
 
-  /**
-   * Cross-setting: clipboard OFF → вставка в редактор без копирования в буфер.
-   *
-   * 1. Settings → uncheck clipboard → close Settings (OK).
-   * 2. `openFile` → `copyToClipboard(marker)` → `invokeAction` → popup → `clickItemAtIndex(0)`.
-   * 3. `waitFor` проверяет, что буфер остался неизменным (`== marker`).
-   *
-   * Ветка: `needToIns() == false` → skip `CopyPasteManager.setContents` (`GeneratorAction.kt:78-81`).
-   * Insert при этом выполняется (он до блока `if`).
-   */
+  /** Маркер проверяем после вставки UUID и завершения действия на EDT. */
   @Test
   internal fun `Should Driver UI - skip clipboard when clipboard setting disabled`(@TempDir projectDir: Path) {
     val testFileName = "scratch.txt"
@@ -242,7 +243,7 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
       ideFrame {
         openSettingsDialog()
         settingsDialog {
-          openTreeSettingsSection("Tools", "Ru BizGen")
+          openRuBizGenSettings()
           content {
             val clipboardCheckbox = checkBox { byType(JCheckBox::class.java) }
             clipboardCheckbox.uncheck()
@@ -265,9 +266,13 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
         val actionList = genPopup.list { byType(JList::class.java) }
         actionList.clickItemAtIndex(0)
 
-        waitFor("Clipboard should remain unchanged (marker) when clipboard setting is disabled", 15.seconds) {
-          driver.getClipboardText().toString() == marker
+        val manager = driver.service<FileEditorManager>(driver.singleProject())
+        waitFor("В документ вставлен UUID при отключённом копировании", 15.seconds) {
+          driver.withContext(OnDispatcher.EDT) {
+            manager.getSelectedTextEditor()?.getDocument()?.getText()?.matches(quotedUuid) == true
+          }
         }
+        assertEquals(marker, driver.getClipboardText().toString())
       }
     }
   }
