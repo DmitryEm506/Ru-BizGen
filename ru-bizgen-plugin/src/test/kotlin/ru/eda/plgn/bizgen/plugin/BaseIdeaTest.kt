@@ -4,9 +4,7 @@ import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.testFramework.junit5.RunInEdt
 import com.intellij.testFramework.junit5.TestApplication
-import com.intellij.testFramework.junit5.fixture.moduleFixture
 import com.intellij.testFramework.junit5.fixture.projectFixture
-import com.intellij.testFramework.junit5.fixture.sourceRootFixture
 import com.intellij.testFramework.replaceService
 import io.mockk.mockk
 import ru.eda.plgn.bizgen.core.generator.Generator
@@ -20,15 +18,14 @@ import java.util.concurrent.CopyOnWriteArrayList
 /**
  * Базовая абстракция для интеграционных тестов.
  *
+ * @param openProject открыть проект в IDE для записи команд в историю Undo
  * @author Dmitry_Emelyanenko
  */
 @RunInEdt
 @TestApplication
-internal abstract class BaseIdeaTest : BaseTest() {
+internal abstract class BaseIdeaTest(openProject: Boolean = false) : BaseTest() {
 
-  protected val projectFixture = projectFixture()
-  protected val moduleFixture = projectFixture.moduleFixture()
-  protected val sourceRootFixture = moduleFixture.sourceRootFixture()
+  protected val projectFixture = projectFixture(openAfterCreation = openProject)
 
   /**
    * Заменяет на заглушку сервис, который был создан на уровне приложения.
