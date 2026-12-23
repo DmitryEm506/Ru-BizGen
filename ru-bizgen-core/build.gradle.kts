@@ -1,4 +1,5 @@
 plugins {
+  `java-test-fixtures`
   id("ru-bizgen.kotlin-convention")
   id("ru-bizgen.testing-convention")
   id("ru-bizgen.dokka-convention")
@@ -7,10 +8,18 @@ plugins {
 
 dependencies {
   implementation(kotlin("stdlib"))
+  testFixturesImplementation(kotlin("test"))
 
   testImplementation(kotlin("test"))
   testImplementation(libs.bundles.tests.unit)
   testRuntimeOnly(libs.junit.jupiter.engine)
+}
+
+// Эталон для тестов ядра и MCP остаётся доступен после архивации изменения.
+tasks.named<ProcessResources>("processTestFixturesResources") {
+  from(rootProject.fileTree("sdd/changes") {
+    include("**/*align-passport-mrz/specs/passport-mrz/directory.md")
+  }.files)
 }
 
 // Каждая локаль задаётся при старте отдельной JVM, до загрузки генераторов.

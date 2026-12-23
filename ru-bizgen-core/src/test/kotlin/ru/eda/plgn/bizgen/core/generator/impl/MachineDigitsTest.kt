@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import ru.eda.plgn.bizgen.core.fixture.assertValidMrz
 import ru.eda.plgn.bizgen.core.generator.GeneratorStr
 import ru.eda.plgn.bizgen.core.utils.paddedDigits
 import java.util.Locale
@@ -128,15 +129,5 @@ internal class MachineDigitsTest {
   }
 
   @Test
-  fun mrz() = ForeignPassportRuMrzGenerator().checkResult {
-    assertTrue(it.take(44).matches(Regex("P<RUS[A-Z<]{39}")), it)
-    val line = it.drop(44)
-    assertTrue(line.matches(Regex("7[01][0-9]{8}RUS[0-9]{7}[MF][0-9]{23}")), line)
-    assertEquals(mrzCheckDigit(line.take(9)), line[9])
-    assertEquals(mrzCheckDigit(line.substring(13, 19)), line[19])
-    assertEquals(mrzCheckDigit(line.substring(21, 27)), line[27])
-    assertEquals(mrzCheckDigit(line.substring(28, 42)), line[42])
-    val composite = line.take(10) + line.substring(13, 20) + line.substring(21, 43)
-    assertEquals(mrzCheckDigit(composite), line[43])
-  }
+  fun mrz() = ForeignPassportRuMrzGenerator().checkResult { assertValidMrz(it) }
 }

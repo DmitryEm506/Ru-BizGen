@@ -1,13 +1,18 @@
 package ru.eda.plgn.bizgen.core.generator.impl
 
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldHaveLength
 import io.kotest.matchers.string.shouldMatch
 import io.kotest.matchers.string.shouldStartWith
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import org.junit.jupiter.api.assertThrows
+import ru.eda.plgn.bizgen.core.fixture.assertMrzFields
+import ru.eda.plgn.bizgen.core.fixture.assertValidMrz
+import ru.eda.plgn.bizgen.core.fixture.mrzCheckDigit
 import ru.eda.plgn.bizgen.core.generator.GeneratorStrTest
 
 /**
@@ -37,9 +42,56 @@ internal class ForeignPassportRuGeneratorTest {
   @DisplayName("Testing scope: ForeignPassportRuMrzGenerator")
   inner class ForeignPassportRuMrzGeneratorCases : GeneratorStrTest(ForeignPassportRuMrzGenerator()) {
 
+    @Test
+    @DisplayName("Контрольные цифры не выявляют подмену данных владельца")
+    fun invalidOwners() {
+      val line = "7155076676RUS0307226F33072502208502684946444"
+      val female = "P<RUSFEDOROVA<<MARIYA".padEnd(44, '<')
+      val maleSurname = "P<RUSFEDOROV<<MARIYA".padEnd(44, '<')
+      val maleMarker = line.replace('F', 'M')
+      assertValidMrz(female + line)
+      for (invalid in listOf(
+        maleSurname + maleMarker,
+        female + maleMarker,
+        "P<RUSFEDOROVA<<IVAN".padEnd(44, '<') + line,
+        maleSurname + line,
+      )) {
+        assertMrzFields(invalid)
+        assertThrows<AssertionError> { assertValidMrz(invalid) }
+      }
+    }
+
+    @Test
+    @DisplayName("Все сочетания имени и фамилии помещаются без обрезки")
+    fun allMrzNames() {
+      val firstParts = mutableSetOf<String>()
+      for (gender in Gender.entries) {
+        val group = mutableSetOf<String>()
+        for (person in allPeople(gender)) {
+          val value = ForeignPassportRuGeneratorInner.generateMrz(person)
+          assertValidMrz(value)
+          assertEquals(gender.marker, value[64])
+          val name = "${person.surname.latin}<<${person.givenName.latin}"
+          assertEquals("P<RUS$name".padEnd(44, '<'), value.take(44))
+          group.add(name)
+          firstParts.add(value.take(44))
+        }
+        assertEquals(3000, group.size)
+        when (gender) {
+          Gender.MALE -> assertTrue(group.containsAll(listOf("FEDOROV<<IVAN", "TSVETKOV<<KIRILL")))
+          Gender.FEMALE -> assertTrue(group.containsAll(listOf(
+            "FEDOROVA<<MARIYA", "KISELEVA<<ANNA", "ILINA<<OLGA", "TSVETKOVA<<ALINA",
+          )))
+        }
+      }
+      assertEquals(6000, firstParts.size)
+      assertTrue("P<RUSKUDRYAVTSEVA<<ANASTASIYA" + "<".repeat(15) in firstParts)
+      assertEquals(130, generator.uniqueDistance)
+    }
+
     @TestFactory
     internal fun `Should return valid MRZ of 88 characters`() = testsOnDistanceToClipboard { mrz ->
-      mrz shouldHaveLength 88
+      assertValidMrz(mrz)
     }
 
     @TestFactory
@@ -96,14 +148,7 @@ internal class ForeignPassportRuGeneratorTest {
     @Test
     internal fun `Should return an editor-escaped MRZ`() {
       val result = generator.generate()
-      result.toEditor shouldStartWith "\"P<RUS"
+      assertEquals("\"${result.toClipboard}\"", result.toEditor)
     }
   }
-}
-
-/** Пересчитывает контрольную цифру цифровых полей второй строки MRZ. */
-internal fun mrzCheckDigit(input: String): Char {
-  val weights = intArrayOf(7, 3, 1)
-  val sum = input.indices.sumOf { input[it].digitToInt() * weights[it % weights.size] }
-  return (sum % 10).digitToChar()
 }
