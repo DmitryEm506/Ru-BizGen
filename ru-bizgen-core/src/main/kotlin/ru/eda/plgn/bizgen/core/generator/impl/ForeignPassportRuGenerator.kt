@@ -26,6 +26,7 @@ class ForeignPassportRuNumberGenerator : GeneratorStr {
 /**
  * Генератор MRZ-строки загранпаспорта РФ (ICAO 9303, формат TD-3).
  *
+ * Имя, форма фамилии и пол берутся из одной записи общего с ФИО справочника.
  * Возвращает строку длиной 88 символов (две строки по 44 символа, склеенные без разделителя).
  *
  * **Часть 1 (символы 0–43):** `P<RUS` + ФАМИЛИЯ + `<<` + ИМЯ + заполнение `<` до 44 символов.
@@ -44,52 +45,27 @@ class ForeignPassportRuMrzGenerator : GeneratorStr {
   override val uniqueDistance: Int = 130
 
   override fun generate(): GeneratorResult<String> =
-    GeneratorResultWithEscape(data = generateMrz())
+    GeneratorResultWithEscape(data = generateMrz(PersonNameDirectory.random()))
 }
 
-private object ForeignPassportRuGeneratorInner {
-
-  private val surnames = listOf(
-    "IVANOV", "PETROV", "SIDOROV", "SMIRNOV", "KUZNETSOV",
-    "POPOV", "VASILYEV", "PAVLOV", "SEMENOV", "GOLUBEV",
-    "BOGDANOV", "VOROBYEV", "FEDOROV", "MIKHAILOV", "BELYAEV",
-    "TARASOV", "BELOV", "KOMAROV", "ORLOV", "KISELEV",
-    "MAKAROV", "ANDREEV", "KOVALEV", "ILIN", "GUSEV"
-  )
-
-  private val givenNames = listOf(
-    "ALEKSANDR", "DMITRIY", "MAKSIM", "SERGEY", "ANDREY",
-    "ALEKSEY", "IVAN", "MIKHAIL", "ARTEM", "ILYA",
-    "ELENA", "OLGA", "NATALYA", "ANNA", "MARIYA",
-    "IRINA", "EKATERINA", "SVETLANA", "TATYANA", "YULIYA"
-  )
-
+/** Формирует номер и обе части MRZ для выбранного владельца. */
+internal object ForeignPassportRuGeneratorInner {
   fun generateForeignPassportNumber(): String {
     val prefix = listOf("70", "71").random()
     val rest = Random.nextInt(0, 10_000_000).paddedDigits(7)
     return "$prefix$rest"
   }
 
-  fun generateMrz(): String {
-    val passportNumber = generateForeignPassportNumber()
-    val surname = surnames.random()
-    val givenName = givenNames.random()
-
-    val line1 = buildLine1(surname, givenName)
-    val line2 = buildLine2(passportNumber)
-
-    return "$line1$line2"
+  fun generateMrz(person: PersonName): String {
+    val line1 = "P<RUS${person.surname.latin}<<${person.givenName.latin}".padEnd(44, '<')
+    return line1 + buildLine2(generateForeignPassportNumber(), person.gender.marker)
   }
 
-  private fun buildLine1(surname: String, givenName: String): String =
-    "P<RUS$surname<<$givenName".padEnd(44, '<')
-
-  private fun buildLine2(passportNumber: String): String {
+  private fun buildLine2(passportNumber: String, sex: Char): String {
     val passportCheckDigit = mrzCheckDigit(passportNumber)
     val nationality = "RUS"
     val dob = generateRandomDob()
     val dobCheckDigit = mrzCheckDigit(dob)
-    val sex = if (Random.nextBoolean()) "M" else "F"
     val expiry = generateRandomExpiry()
     val expiryCheckDigit = mrzCheckDigit(expiry)
     val personalNumber = generatePersonalNumber()

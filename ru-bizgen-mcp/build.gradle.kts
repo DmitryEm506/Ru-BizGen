@@ -27,6 +27,7 @@ dependencies {
 
   runtimeOnly(libs.slf4j.simple)
 
+  testImplementation(testFixtures(project(":ru-bizgen-core")))
   testImplementation(kotlin("test"))
   testImplementation(libs.bundles.tests.unit)
   testRuntimeOnly(libs.junit.jupiter.engine)

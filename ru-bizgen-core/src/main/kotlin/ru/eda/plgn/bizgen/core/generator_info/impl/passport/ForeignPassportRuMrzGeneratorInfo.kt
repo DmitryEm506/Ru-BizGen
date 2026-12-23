@@ -14,6 +14,7 @@ class ForeignPassportRuMrzGeneratorInfo : GeneratorStrInfo(
   name = "Загранпаспорт РФ (MRZ)",
   generator = ForeignPassportRuMrzGenerator(),
   category = GeneratorCategory.PERSONAL,
-  detailedDescription = "MRZ-строка загранпаспорта РФ (44 символа в нижней строке машиночитаемой зоны). Формат соответствует ICAO 9303.",
-  example = "P<RUSFEDOROV<<MARIYA<<<<<<<<<<<<<<<<<<<<<<<<7155076676RUS0307226M33072502208502684946444",
+  detailedDescription = "MRZ загранпаспорта РФ (TD-3), 88 символов. Две части по 44 символа соединены без разделителя. " +
+    "Имя и форма фамилии согласованы с полом владельца.",
+  example = "P<RUSFEDOROVA<<MARIYA<<<<<<<<<<<<<<<<<<<<<<<7155076676RUS0307226F33072502208502684946444",
 )

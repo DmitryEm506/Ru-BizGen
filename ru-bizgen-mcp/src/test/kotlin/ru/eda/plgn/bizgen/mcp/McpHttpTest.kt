@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import ru.eda.plgn.bizgen.core.fixture.assertValidMrz
 import ru.eda.plgn.bizgen.core.generator.DictionaryGenerator
 import ru.eda.plgn.bizgen.core.generator.Generator
 import ru.eda.plgn.bizgen.core.generator.GeneratorResult
@@ -166,6 +167,29 @@ internal class McpHttpTest {
       if (limit < 1000) assertTrue(type in message, message)
       else assertTrue("от 1 до 1000" in message, message)
     }
+  }
+
+  @Test
+  @DisplayName("Описание MRZ содержит обе части и полный пример из метаданных")
+  fun mrzDescription() {
+    val type = "foreign_passport_ru_mrz"
+    val info = infos.single { TypeKeyResolver.resolve(it) == type }
+    val personal = rpc("tools/list", "{}").getValue("tools").jsonArray.single {
+      it.jsonObject["name"] == JsonPrimitive("ru-bizgen_generator_personal")
+    }.jsonObject
+    val properties = personal.getValue("inputSchema").jsonObject.getValue("properties").jsonObject
+    val description = properties.getValue("type").jsonObject.getValue("description").jsonPrimitive.content
+    val line = description.split("\n\n").single { it.startsWith("$type:") }
+    assertTrue("88 символов" in line && "две части по 44" in line.lowercase() && "без разделителя" in line, line)
+    assertTrue("(пример: ${info.example})" in line, line)
+    assertValidMrz(info.example)
+  }
+
+  @Test
+  @DisplayName("Без count обе формы ответа содержат одну согласованную MRZ")
+  fun mrzDefaultCount() {
+    val type = "foreign_passport_ru_mrz"
+    assertValidMrz(success(call(type), type, 1).single())
   }
 
   @Test

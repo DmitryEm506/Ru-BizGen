@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import ru.eda.plgn.bizgen.core.fixture.assertValidMrz
 import ru.eda.plgn.bizgen.core.generator.DictionaryGenerator
 import ru.eda.plgn.bizgen.core.generator.impl.shouldMatchCorrespondentAccount
 import ru.eda.plgn.bizgen.core.utils.LuhnAlgorithm
@@ -21,6 +22,12 @@ import java.util.UUID
  * @author Dmitry_Emelyanenko
  */
 internal class GeneratorMetadataTest {
+
+  @Test
+  @DisplayName("Пример MRZ согласован с полом владельца")
+  fun mrzExample() {
+    assertValidMrz(findInfo("ForeignPassportRuMrz_").example)
+  }
 
   /**
    * Контрольный список id → name всех 31 генераторов (защита от случайной правки идентификаторов).
