@@ -48,12 +48,6 @@ jmh {
 dokka {
   dokkaSourceSets.getByName("main") {
     sourceRoots.from(sourceSets.jmh.get().kotlin.srcDirs)
-
-    sourceLink {
-      localDirectory.set(file("src/jmh/kotlin"))
-      remoteUrl("https://github.com/DmitryEm506/Ru-BizGen/blob/dev/${project.name}/src/jmh/kotlin")
-      remoteLineSuffix.set("#L")
-    }
   }
 }
 

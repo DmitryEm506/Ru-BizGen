@@ -89,4 +89,4 @@ jobs:
           if-no-files-found: error
 
       - name: Build documentation (Dokka)
-        run: ./gradlew dokkaGenerateHtml --no-daemon
+        run: python3 .github/scripts/build_dokka.py

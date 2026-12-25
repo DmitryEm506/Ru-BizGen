@@ -78,7 +78,15 @@
 
 [Действующие требования](specs/plugin-settings/spec.md) · [Решение](changes/archive/2026-12-24-verify-plugin-settings/design.md) · [Схема](changes/archive/2026-12-24-verify-plugin-settings/infographic.md) · [Задачи](changes/archive/2026-12-24-verify-plugin-settings/tasks.md)
 
-Далее по плану — **14 · `separate-dokka-publications`**.
+[PR #155](https://github.com/DmitryEm506/Ru-BizGen/pull/155) включён в `dev` на ревизии `1e8d44c`.
+
+**14 · [Разделение публикаций Dokka](changes/archive/2026-12-24-separate-dokka-publications/proposal.md).** Изменение архивировано 24.12.2026. [Ревью](changes/archive/2026-12-24-separate-dokka-publications/review.md) пройдено с первого раунда без замечаний. В новой конфигурации только `main` обновляет стабильный сайт. Для `dev` сохраняется архив `dokka-dev-<SHA>`. Ссылки на исходники ведут к коммиту сборки.
+
+Локально проверены 520 ссылок в каждой из двух ревизий и просмотр распакованного архива по HTTP. После перехода обеих веток остаются [четыре проверки на GitHub](changes/archive/2026-12-24-separate-dokka-publications/tasks.md#сценарии-для-проверки-на-стенде).
+
+[Действующие требования](specs/dokka-publication/spec.md) · [Решение](changes/archive/2026-12-24-separate-dokka-publications/design.md) · [Схема](changes/archive/2026-12-24-separate-dokka-publications/infographic.md) · [Задачи](changes/archive/2026-12-24-separate-dokka-publications/tasks.md) · [Локальные проверки](changes/archive/2026-12-24-separate-dokka-publications/verification.md)
+
+Далее по плану — **15 · `maintain-release-checks`**.
 
 В последнем столбце таблиц указаны только содержательные зависимости.
 
@@ -116,7 +124,7 @@
 | № | Аудит | Изменение | Что проверить перед закрытием | Зависит от |
 |---|---|---|---|---|
 | 13 | 13 | [`verify-plugin-settings`](changes/archive/2026-12-24-verify-plugin-settings/proposal.md) | Проверить сохранение настроек и имён при перезапуске до изменения регистрации хранилища и после него. Проверить группу BELL и имя действия после переименования и сброса. | — |
-| 14 | 13 | `separate-dokka-publications` | Согласовать канал стабильной документации. Исключить перезапись main из dev, привязать ссылки исходников к ревизии сборки. | — |
+| 14 | 13 | [`separate-dokka-publications`](changes/archive/2026-12-24-separate-dokka-publications/proposal.md) | Сверить сайт `main`, архив `dev`, права ручного запуска и стабильность сайта после завершения `dev` по [сценариям](changes/archive/2026-12-24-separate-dokka-publications/tasks.md#сценарии-для-проверки-на-стенде). | — |
 | 15 | 13 | `maintain-release-checks` | Сверить версии в README и AGENTS.md с каталогом, прекратить отслеживание генерируемых lock-файлов. Проверить чистоту Git после сборки, актуальность LATEST_IDE и верификацию собранного ZIP по границам диапазона. | — |
 
 ## 5. Связанные реквизиты
