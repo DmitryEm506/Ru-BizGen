@@ -6,6 +6,9 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import org.junit.jupiter.api.assertThrows
+import ru.eda.plgn.bizgen.core.fixture.assertValidSwift8
+import ru.eda.plgn.bizgen.core.fixture.assertValidSwift11
 import ru.eda.plgn.bizgen.core.generator.GeneratorStrTest
 
 /**
@@ -14,6 +17,16 @@ import ru.eda.plgn.bizgen.core.generator.GeneratorStrTest
  * @author Dmitry_Emelyanenko
  */
 internal class SwiftRuGeneratorTest {
+  private val codes = Swift8RuGenerator().distinctValues
+
+  @Test
+  @DisplayName("Суффикс SWIFT начинается с 001 и заканчивается на 999")
+  fun branchSuffixBounds() {
+    val prefix = codes.first()
+    assertValidSwift11(prefix + "001", codes)
+    assertValidSwift11(prefix + "999", codes)
+    assertThrows<AssertionError> { assertValidSwift11(prefix + "000", codes) }
+  }
 
   @Nested
   @DisplayName("Testing scope: Swift8RuGenerator")
@@ -21,7 +34,7 @@ internal class SwiftRuGeneratorTest {
 
     @TestFactory
     internal fun `Should generate a valid SWIFT code of length 8`() = testsOnDistanceToClipboard(50) { swift ->
-      swift shouldMatch Regex("^[A-Z0-9]{8}$")
+      assertValidSwift8(swift, codes)
     }
 
     @TestFactory
@@ -42,7 +55,7 @@ internal class SwiftRuGeneratorTest {
 
     @TestFactory
     internal fun `Should generate a valid SWIFT code of length 11`() = testsOnDistanceToClipboard { swift ->
-      swift shouldMatch Regex("^[A-Z0-9]{8}\\d{3}$")
+      assertValidSwift11(swift, codes)
     }
 
     @TestFactory

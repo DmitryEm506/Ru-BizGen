@@ -1,7 +1,11 @@
 package ru.eda.plgn.bizgen.core.generator.impl
 
-import io.kotest.matchers.string.shouldMatch
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import org.junit.jupiter.api.assertThrows
+import ru.eda.plgn.bizgen.core.fixture.assertCountryDirectory
+import ru.eda.plgn.bizgen.core.fixture.assertValidCountry
 import ru.eda.plgn.bizgen.core.generator.GeneratorStrTest
 
 /**
@@ -11,10 +15,19 @@ import ru.eda.plgn.bizgen.core.generator.GeneratorStrTest
  */
 internal class CountryGeneratorTest : GeneratorStrTest(CountryGenerator()) {
 
+  private val countries = CountryGenerator().distinctValues
+
   @TestFactory
-  internal fun `Should return a result containing editor annotations`() = testsOnDistanceToClipboard(500) { country ->
-    country shouldMatch Regex(
-      """^Country\(code=\d{3}, alpha2Code=[A-Z]{2}, alpha3Code=[A-Z]{3}, name=[А-ЯЁ \-().,']+, engName=[A-Z \-.,()']+\)$"""
-    )
+  @DisplayName("Буфер получает полную запись из справочника")
+  fun clipboardCountry() = testsOnDistanceToClipboard(500) {
+    assertValidCountry(it, countries)
+  }
+
+  @Test
+  @DisplayName("Все страны сохраняют формат кодов и названий")
+  fun countryDirectory() {
+    assertCountryDirectory(countries)
+    countries.forEach { assertValidCountry(it, countries) }
+    assertThrows<AssertionError> { assertValidCountry("Россия (RU, RUS, 643)", countries) }
   }
 }

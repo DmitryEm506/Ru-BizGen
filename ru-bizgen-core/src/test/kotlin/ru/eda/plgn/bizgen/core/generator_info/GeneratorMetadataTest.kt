@@ -8,7 +8,13 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import ru.eda.plgn.bizgen.core.fixture.assertValidAddress
+import ru.eda.plgn.bizgen.core.fixture.assertValidCountry
+import ru.eda.plgn.bizgen.core.fixture.assertValidKpp
 import ru.eda.plgn.bizgen.core.fixture.assertValidMrz
+import ru.eda.plgn.bizgen.core.fixture.assertValidSwift8
+import ru.eda.plgn.bizgen.core.fixture.assertValidSwift11
+import ru.eda.plgn.bizgen.core.fixture.shouldHaveValidSnilsChecksum
 import ru.eda.plgn.bizgen.core.generator.DictionaryGenerator
 import ru.eda.plgn.bizgen.core.generator.impl.shouldMatchCorrespondentAccount
 import ru.eda.plgn.bizgen.core.utils.LuhnAlgorithm
@@ -22,6 +28,62 @@ import java.util.UUID
  * @author Dmitry_Emelyanenko
  */
 internal class GeneratorMetadataTest {
+
+  @Test
+  @DisplayName("Пример страны входит в справочник")
+  fun countryExample() {
+    val info = findInfo("Country_")
+    assertValidCountry(info.example, (info.generator as DictionaryGenerator).distinctValues)
+  }
+
+  @Test
+  @DisplayName("Пример адреса согласован с полной записью")
+  fun addressExample() {
+    assertValidAddress(findInfo("Address_").example)
+  }
+
+  @Test
+  @DisplayName("Описание страны указывает порядок полей")
+  fun countryDescription() {
+    assertDescription("Country_", "Country(", "code, alpha2Code, alpha3Code, name, engName", "из встроенного справочника")
+  }
+
+  @Test
+  @DisplayName("Описание адреса объясняет формат и роль этажа")
+  fun addressDescription() {
+    assertDescription("Address_", "синтетический", "Address(", "латиницей", "floor", "fullAddress")
+  }
+
+  @Test
+  @DisplayName("Описание СНИЛС различает цифры и символы")
+  fun snilsDescription() {
+    assertDescription("Snils_", "11 цифр", "14 символов", "XXX-XXX-XXX YY")
+  }
+
+  @Test
+  @DisplayName("Описание отдельного КПП не обещает связи с ИНН")
+  fun kppDescription() {
+    assertDescription("Kpp_", "9 цифр", "независимо от ИНН")
+  }
+
+  @Test
+  @DisplayName("Описание SWIFT-8 говорит об источнике кода")
+  fun swift8Description() {
+    assertDescription("SwiftRu8_", "из встроенного списка", "актуальность кода не проверяется")
+  }
+
+  @Test
+  @DisplayName("Описание SWIFT-11 объясняет происхождение суффикса")
+  fun swift11Description() {
+    assertDescription("SwiftRu11_", "SWIFT-8 из встроенного списка", "случайного суффикса", "001", "999", "существование филиала не проверяется")
+  }
+
+  private fun assertDescription(prefix: String, vararg fragments: String) {
+    val description = findInfo(prefix).detailedDescription
+    for (fragment in fragments) {
+      assertTrue(description.contains(fragment, ignoreCase = true), "Ожидалось «$fragment» в «$description»")
+    }
+  }
 
   @Test
   @DisplayName("Пример MRZ согласован с полом владельца")
@@ -208,7 +270,7 @@ internal class GeneratorMetadataTest {
     @Test
     internal fun `Should pass control number validation for Snils example`() {
       val info = findInfo("Snils_")
-      isValidSnils(info.example) shouldBe true
+      info.example.shouldHaveValidSnilsChecksum()
     }
 
     @Test
@@ -256,18 +318,16 @@ internal class GeneratorMetadataTest {
 
     @Test
     internal fun `Should have 9 digits for Kpp example`() {
-      val info = findInfo("Kpp_")
-      info.example.length shouldBe 9
-      info.example.all { it.isDigit() } shouldBe true
+      assertValidKpp(findInfo("Kpp_").example)
     }
 
     @Test
-    internal fun `Should have correct length for SWIFT examples`() {
+    @DisplayName("Примеры SWIFT используют коды из справочника")
+    fun swiftExamples() {
       val info8 = findInfo("SwiftRu8_")
-      info8.example.length shouldBe 8
-
-      val info11 = findInfo("SwiftRu11_")
-      info11.example.length shouldBe 11
+      val codes = (info8.generator as DictionaryGenerator).distinctValues
+      assertValidSwift8(info8.example, codes)
+      assertValidSwift11(findInfo("SwiftRu11_").example, codes)
     }
 
     @Test
@@ -314,15 +374,6 @@ internal class GeneratorMetadataTest {
     val base = ogrn.substring(0, 14).toBigInteger()
     val checksum = (base % 13.toBigInteger()).toInt() % 10
     return checksum == ogrn[14] - '0'
-  }
-
-  private fun isValidSnils(snils: String): Boolean {
-    val clean = snils.replace("-", "").replace(" ", "")
-    val digits = clean.substring(0, 9)
-    val expected = clean.substring(9, 11).toInt()
-    val sum = digits.foldIndexed(0) { i, acc, c -> acc + (c - '0') * (9 - i) }
-    val control = if (sum % 101 == 100) 0 else sum % 101
-    return control == expected
   }
 
   private fun isValidIban(iban: String): Boolean {

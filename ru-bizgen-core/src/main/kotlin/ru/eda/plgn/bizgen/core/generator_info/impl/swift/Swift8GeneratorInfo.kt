@@ -14,6 +14,6 @@ class Swift8GeneratorInfo : GeneratorStrInfo(
   name = "SWIFT RU (8)",
   generator = Swift8RuGenerator(),
   category = GeneratorCategory.BANKING,
-  detailedDescription = "SWIFT-код банка (8 символов) — код банка без филиала. Формат: 4 буквы банка + 2 буквы страны (RU) + 2 символа локации.",
+  detailedDescription = "SWIFT-8 российского банка (8 символов) выбирается из встроенного списка. Актуальность кода не проверяется.",
   example = "NSVZRUMM",
 )
