@@ -17,7 +17,14 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import ru.eda.plgn.bizgen.core.fixture.assertCountryDirectory
+import ru.eda.plgn.bizgen.core.fixture.assertValidAddress
+import ru.eda.plgn.bizgen.core.fixture.assertValidCountry
+import ru.eda.plgn.bizgen.core.fixture.assertValidKpp
 import ru.eda.plgn.bizgen.core.fixture.assertValidMrz
+import ru.eda.plgn.bizgen.core.fixture.assertValidSwift8
+import ru.eda.plgn.bizgen.core.fixture.assertValidSwift11
+import ru.eda.plgn.bizgen.core.fixture.shouldHaveValidSnilsChecksum
 import ru.eda.plgn.bizgen.core.generator.DictionaryGenerator
 import ru.eda.plgn.bizgen.core.generator.Generator
 import ru.eda.plgn.bizgen.core.generator.GeneratorResult
@@ -51,6 +58,7 @@ internal class McpHttpTest {
     }
   }
   private val infos = GeneratorInfoProvider.generatorInfos
+  private val contractTypes = setOf("country", "address", "snils", "kpp", "foreign_passport_ru_mrz", "swift_ru8", "swift_ru11")
   private val dictionaryLimits = mapOf("country" to 246, "swift_ru8" to 100, "oktmo8" to 1000, "oktmo11" to 1000)
   private val server = bizGenHttpServer("127.0.0.1", 0, infos + probe, "test")
   private val client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()
@@ -115,13 +123,16 @@ internal class McpHttpTest {
   }
 
   @Test
-  @DisplayName("Схема сообщает фактические пределы четырёх справочников")
+  @DisplayName("Схема описывает происхождение данных, примеры типов и пределы справочников")
   fun discovery() {
     val tools = rpc("tools/list", "{}").getValue("tools").jsonArray
     assertEquals(5, tools.size)
     for (category in GeneratorCategory.entries) {
       val name = "ru-bizgen_generator_${category.name.lowercase()}"
       val tool = tools.single { it.jsonObject["name"] == JsonPrimitive(name) }.jsonObject
+      val description = tool.getValue("description").jsonPrimitive.content
+      assertTrue("Тестовые данные" in description && "встроенные справочники" in description && "случайную генерацию" in description)
+      assertFalse("не относятся к реальным субъектам" in description || "фейковые" in description, description)
       val input = tool.getValue("inputSchema").jsonObject
       val properties = input.getValue("properties").jsonObject
       val count = properties.getValue("count").jsonObject
@@ -135,12 +146,47 @@ internal class McpHttpTest {
       assertEquals(expected.map(TypeKeyResolver::resolve), type.getValue("enum").jsonArray.map { it.jsonPrimitive.content })
       val descriptions = type.getValue("description").jsonPrimitive.content.split("\n\n")
       for (info in expected) {
-        if (info.generator !is DictionaryGenerator) continue
         val key = TypeKeyResolver.resolve(info)
         val line = descriptions.single { it.startsWith("$key:") }
-        assertTrue(line.contains("Максимум для count — ${dictionaryLimits.getValue(key)}."), line)
+        if (key in contractTypes) {
+          assertTrue(line.startsWith("$key: ${info.detailedDescription} (пример: ${info.example})"), line)
+        }
+        if (info.generator is DictionaryGenerator) {
+          assertTrue(line.contains("Максимум для count — ${dictionaryLimits.getValue(key)}."), line)
+        }
       }
     }
+  }
+
+  private fun infoFor(type: String) = infos.single { TypeKeyResolver.resolve(it) == type }
+
+  private fun dictionary(type: String) = (infoFor(type).generator as DictionaryGenerator).distinctValues.toSet()
+
+  @Test
+  @DisplayName("Строки без count соответствуют тем же правилам, что и примеры")
+  fun contractValues() {
+    val countries = dictionary("country")
+    val codes = dictionary("swift_ru8")
+    fun checkType(type: String, check: (String) -> Unit) {
+      check(infoFor(type).example)
+      check(success(call(type), type, 1).single())
+    }
+
+    checkType("country") { assertValidCountry(it, countries) }
+    checkType("address", ::assertValidAddress)
+    checkType("snils") { it.shouldHaveValidSnilsChecksum() }
+    checkType("swift_ru8") { assertValidSwift8(it, codes) }
+    checkType("swift_ru11") { assertValidSwift11(it, codes) }
+    success(call("inn_legal"), "inn_legal", 1)
+    checkType("kpp", ::assertValidKpp)
+  }
+
+  @Test
+  @DisplayName("Запятые внутри стран и адресов не разделяют элементы пакета")
+  fun geoBatches() {
+    val countries = dictionary("country")
+    success(call("country", "2"), "country", 2).forEach { assertValidCountry(it, countries) }
+    success(call("address", "2"), "address", 2).forEach(::assertValidAddress)
   }
 
   @Test
@@ -150,14 +196,27 @@ internal class McpHttpTest {
     for (entry in requests) {
       val type = entry.key
       val count = entry.value
-      val generator = infos.single { TypeKeyResolver.resolve(it) == type }.generator as DictionaryGenerator
-      val expected = generator.distinctValues.toSet()
+      val expected = dictionary(type)
       val limit = dictionaryLimits.getValue(type)
       val sample = success(call(type, count.toString()), type, count)
       assertTrue(expected.containsAll(sample))
       val batch = success(call(type, limit.toString()), type, limit)
       if (expected.size <= limit) assertEquals(expected, batch.toSet())
       else assertTrue(expected.containsAll(batch))
+
+      when (type) {
+        "country" -> {
+          assertCountryDirectory(batch)
+          assertTrue(infoFor(type).example in batch)
+          batch.forEach { assertValidCountry(it, expected) }
+        }
+        "swift_ru8" -> {
+          batch.forEach { assertValidSwift8(it, expected) }
+          assertValidSwift8(infoFor(type).example, batch)
+          assertValidSwift11(infoFor("swift_ru11").example, batch)
+          assertValidSwift11(success(call("swift_ru11"), "swift_ru11", 1).single(), batch)
+        }
+      }
 
       val error = call(type, (limit + 1).toString())
       assertEquals("true", error["isError"].toString())
@@ -173,7 +232,7 @@ internal class McpHttpTest {
   @DisplayName("Описание MRZ содержит обе части и полный пример из метаданных")
   fun mrzDescription() {
     val type = "foreign_passport_ru_mrz"
-    val info = infos.single { TypeKeyResolver.resolve(it) == type }
+    val info = infoFor(type)
     val personal = rpc("tools/list", "{}").getValue("tools").jsonArray.single {
       it.jsonObject["name"] == JsonPrimitive("ru-bizgen_generator_personal")
     }.jsonObject
@@ -211,7 +270,10 @@ internal class McpHttpTest {
   private fun success(response: JsonObject, type: String, count: Int): List<String> {
     assertFalse(response["isError"]?.jsonPrimitive?.boolean == true, text(response))
     val data = response.getValue("structuredContent").jsonObject
-    val values = data.getValue("values").jsonArray.map { it.jsonPrimitive.content }
+    val values = data.getValue("values").jsonArray.map {
+      assertTrue(it.jsonPrimitive.isString, "Ожидалась строка для $type, получено $it")
+      it.jsonPrimitive.content
+    }
     assertEquals(type, data.getValue("type").jsonPrimitive.content)
     assertEquals(count, data.getValue("count").jsonPrimitive.int)
     assertEquals(count, data.getValue("requestedCount").jsonPrimitive.int)
