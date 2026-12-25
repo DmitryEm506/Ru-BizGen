@@ -2,17 +2,11 @@ package ru.eda.plgn.bizgen.plugin.base.finder_ext
 
 import com.intellij.driver.sdk.ui.Finder
 import com.intellij.driver.sdk.ui.components.elements.actionButton
+import com.intellij.driver.sdk.ui.shouldBe
 
-/**
- * Поиск [com.intellij.driver.sdk.ui.components.elements.ActionButtonUi] по наименованию
- * с последующим кликом.
- *
- * Используется [UiComponent.click] (Robot-клик), а не [ActionButtonUi.performAction]:
- * Robot-клик проходит полный Swing event cycle (mouse press → release → mouse handler →
- * `actionPerformed`) и сохраняет выделение в `CheckBoxList`.
- *
- * @param accessibleName Наименование кнопки
- */
-fun Finder.actionButtonByAccessibleNameAndPerform(accessibleName: String) =
-  actionButton { and(byClass("ActionButton"), byAccessibleName(accessibleName)) }
-    .apply { click() }
+/** После выбора строки ждёт обновления доступности действия и запускает его на EDT. */
+fun Finder.actionButtonByAccessibleNameAndPerform(accessibleName: String) {
+  val button = actionButton { and(byClass("ActionButton"), byAccessibleName(accessibleName)) }
+  button.shouldBe("Действие $accessibleName доступно") { component.isEnabled() }
+  button.performAction()
+}

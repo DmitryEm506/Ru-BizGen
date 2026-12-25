@@ -34,6 +34,11 @@ sourceSets {
   }
 }
 
+// Один и тот же профиль предыдущей версии читают тесты сериализации и реальная IDE.
+tasks.named<ProcessResources>("processIntegrationTestResources") {
+  from("src/test/resources") { include("settings/previous-plugin.xml") }
+}
+
 val integrationTestImplementation = configurations.getByName("integrationTestImplementation") {
   extendsFrom(configurations.testImplementation.get())
 }
@@ -119,6 +124,10 @@ val integrationTest = intellijPlatformTesting.testIdeUi.register("integrationTes
     useJUnitPlatform()
 
     dependsOn("buildPlugin")
+    // Архив прежней версии нужен только для снятия образца настроек при проверке обновления.
+    providers.gradleProperty("bizgen.test.previousPlugin").orNull?.let {
+      systemProperty("bizgen.test.previousPlugin", file(it).absolutePath)
+    }
     systemProperty(
       "path.to.build.plugin",
       tasks.buildPlugin.get().archiveFile.get().asFile.absolutePath,

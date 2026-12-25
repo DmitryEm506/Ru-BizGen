@@ -18,7 +18,7 @@ fun Finder.inplaceButtonByAccessibleName(accessibleName: String): UiComponent =
 /**
  * Поиск [com.intellij.ui.InplaceButton] по accessible name с последующим кликом.
  *
- * Использует [UiComponent.click] (Robot-клик), аналогично [actionButtonByAccessibleNameAndPerform] — полный Swing event cycle.
+ * Использует [UiComponent.click] для нажатия мышью.
  *
  * @param accessibleName наименование кнопки
  */

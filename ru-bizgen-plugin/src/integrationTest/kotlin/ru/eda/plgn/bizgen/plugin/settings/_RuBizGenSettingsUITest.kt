@@ -14,12 +14,15 @@ import ru.eda.plgn.bizgen.plugin.base.BaseUIIntegrationTest
 import java.nio.file.Path
 
 /** Выбирает страницу по имени в дереве, независимо от прокрутки и положения мыши. */
-internal fun SettingsDialogUiComponent.openRuBizGenSettings() {
+internal fun SettingsDialogUiComponent.openRuBizGenSettings() = openSettingsPage("Tools", "Ru BizGen")
+
+/** Выбирает страницу по разделу и заголовку. */
+internal fun SettingsDialogUiComponent.openSettingsPage(section: String, title: String) {
   if (!isFocused()) toFront()
   shouldBe("Окно настроек получило фокус") { isFocused() }
-  settingsTree.expandPath("Tools")
-  val page = waitNotNull("В разделе Tools доступна страница Ru BizGen") {
-    settingsTree.findExpandedPath("Tools", "Ru BizGen", fullMatch = true)
+  settingsTree.expandPath(section)
+  val page = waitNotNull("В разделе $section доступна страница $title") {
+    settingsTree.findExpandedPath(section, title, fullMatch = true)
   }
   val tree = driver.cast(settingsTree.component, SettingsTreeRef::class)
   driver.withContext(OnDispatcher.EDT) { tree.setSelectionRow(page.row) }

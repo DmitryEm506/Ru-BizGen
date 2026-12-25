@@ -2,8 +2,6 @@ package ru.eda.plgn.bizgen.plugin.notification
 
 import com.intellij.notification.Notification
 import com.intellij.notification.NotificationType
-import com.intellij.notification.Notifications
-import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.ui.popup.Balloon
 import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.ui.JBColor
@@ -67,9 +65,12 @@ private class HintNotification : Notificator {
 /** Уведомление через стандартный механизм уведомлений (колокольчик). */
 private class BellNotification : Notificator {
   override fun sendNotification(ctx: NotificationCtx<*>) {
-    ApplicationManager.getApplication().messageBus.syncPublisher(Notifications.TOPIC).notify(
-      Notification(" ", "Generator: ${ctx.actionInfo.name}", bufferInfo(ctx.result, textLimit = null), NotificationType.INFORMATION)
-    )
+    Notification(
+      "Ru BizGen",
+      "Generator: ${ctx.actionInfo.name}",
+      bufferInfo(ctx.result, textLimit = null),
+      NotificationType.INFORMATION,
+    ).notify(ctx.editor.project)
   }
 }
 

@@ -26,10 +26,12 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import ru.eda.plgn.bizgen.plugin.base.BaseUIIntegrationTest
+import ru.eda.plgn.bizgen.plugin.base.finder_ext.chooseGenerator
+import ru.eda.plgn.bizgen.plugin.base.finder_ext.clickOnEdt
 import ru.eda.plgn.bizgen.plugin.base.finder_ext.radioButtonByVisibleText
+import ru.eda.plgn.bizgen.plugin.base.finder_ext.toggleCheckbox
 import ru.eda.plgn.bizgen.plugin.settings.CheckBoxListRef
 import ru.eda.plgn.bizgen.plugin.settings.openRuBizGenSettings
-import java.awt.Point
 import java.nio.file.Files
 import java.nio.file.Path
 import javax.swing.JCheckBox
@@ -117,7 +119,7 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
         driver.invokeAction("ru.eda.plgn.bizgen.BizGenMainAction")
         val menu = popup()
         menu.shouldBe("Открыто меню генераторов", present)
-        menu.list { byType(JList::class.java) }.clickItemAtIndex(0)
+        menu.list { byType(JList::class.java) }.chooseGenerator(0)
 
         val expected = Regex("A\"$uuidPattern\"D")
         waitFor("UUID в кавычках заменил выделение BC", 15.seconds) {
@@ -147,7 +149,7 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
         genPopup.shouldBe("Ru BizGen popup is not present", present)
 
         val actionList = genPopup.list { byType(JList::class.java) }
-        actionList.clickItemAtIndex(0)
+        actionList.chooseGenerator(0)
 
         waitFor("Editor should contain inserted text after selecting generator from popup", 15.seconds) {
           val editor = driver.service<FileEditorManager>(driver.singleProject()).getSelectedTextEditor()
@@ -176,7 +178,7 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
         genPopup.shouldBe("Ru BizGen popup is not present", present)
 
         val actionList = genPopup.list { byType(JList::class.java) }
-        actionList.clickItemAtIndex(0)
+        actionList.chooseGenerator(0)
 
         waitFor("Clipboard should contain generated value after selecting generator from popup", 15.seconds) {
           val editor = driver.service<FileEditorManager>(driver.singleProject()).getSelectedTextEditor()
@@ -191,7 +193,7 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
    * Cross-setting: escape char disabled → вставка raw значения (без обрамления кавычками).
    *
    * 1. Settings → `Без обрамления` radio → close Settings (OK).
-   * 2. `openFile` → `invokeAction(BizGenMainAction)` → popup → `clickItemAtIndex(0)`.
+   * 2. `openFile` → `invokeAction(BizGenMainAction)` → popup → `chooseGenerator(0)`.
    * 3. Дожидаемся вставки UUID без обрамления.
    */
   @Test
@@ -206,11 +208,11 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
           openRuBizGenSettings()
           content {
             radioButtonByVisibleText("Без обрамления").apply {
-              click()
+              clickOnEdt()
               shouldBe("Вставка без обрамления включена") { isSelected }
             }
           }
-          okButton.click()
+          okButton.clickOnEdt()
         }
         waitForNoOpenedDialogs()
 
@@ -222,7 +224,7 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
         genPopup.shouldBe("Ru BizGen popup is not present", present)
 
         val actionList = genPopup.list { byType(JList::class.java) }
-        actionList.clickItemAtIndex(0)
+        actionList.chooseGenerator(0)
 
         waitFor("Editor should contain raw (unquoted) inserted text when escape char is disabled", 15.seconds) {
           val text = driver.service<FileEditorManager>(driver.singleProject())
@@ -246,10 +248,10 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
           openRuBizGenSettings()
           content {
             val clipboardCheckbox = checkBox { byType(JCheckBox::class.java) }
-            clipboardCheckbox.uncheck()
+            clipboardCheckbox.clickOnEdt()
             clipboardCheckbox.waitSelected(false)
           }
-          okButton.click()
+          okButton.clickOnEdt()
         }
         waitForNoOpenedDialogs()
 
@@ -264,7 +266,7 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
         genPopup.shouldBe("Ru BizGen popup is not present", present)
 
         val actionList = genPopup.list { byType(JList::class.java) }
-        actionList.clickItemAtIndex(0)
+        actionList.chooseGenerator(0)
 
         val manager = driver.service<FileEditorManager>(driver.singleProject())
         waitFor("В документ вставлен UUID при отключённом копировании", 15.seconds) {
@@ -296,7 +298,7 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
       ideFrame {
         openSettingsDialog()
         settingsDialog {
-          openTreeSettingsSection("Tools", "Ru BizGen")
+          openRuBizGenSettings()
           content {
             val actionList = list { byType(JList::class.java) }
             val checkBoxList = driver.cast(actionList.component, CheckBoxListRef::class)
@@ -314,14 +316,13 @@ internal class BizGenMainActionUITest : BaseUIIntegrationTest() {
               checkBoxList.isItemSelected(firstItem)
             }
 
-            val bounds = actionList.getCellBounds(0)
-            actionList.clickItemAtIndex(0, Point(10, bounds.height / 2))
+            actionList.toggleCheckbox(0)
 
             waitFor("First generator checkbox should be unchecked after toggle", 10.seconds) {
               !checkBoxList.isItemSelected(firstItem)
             }
           }
-          okButton.click()
+          okButton.clickOnEdt()
         }
         waitForNoOpenedDialogs()
 

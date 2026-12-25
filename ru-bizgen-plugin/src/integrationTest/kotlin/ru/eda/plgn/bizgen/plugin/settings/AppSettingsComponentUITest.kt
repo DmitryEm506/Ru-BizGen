@@ -7,8 +7,10 @@ import com.intellij.driver.sdk.ui.shouldBe
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import ru.eda.plgn.bizgen.plugin.base.finder_ext.clickOnEdt
 import ru.eda.plgn.bizgen.plugin.base.finder_ext.inplaceButtonByAccessibleName
 import ru.eda.plgn.bizgen.plugin.base.finder_ext.radioButtonByVisibleText
+import ru.eda.plgn.bizgen.plugin.base.finder_ext.selectRow
 import java.nio.file.Path
 import javax.swing.JCheckBox
 import javax.swing.JList
@@ -78,7 +80,7 @@ internal class AppSettingsComponentUITest : RuBizGenSettingsUITest() {
    * Cross-panel interaction: выбор генератора в левой панели (список) → рендер результата
    * в правой панели (preview editor).
    *
-   * `clickItemAtIndex(0)` в левой панели → `BizGenSelectedActionEvent.publish` →
+   * `selectRow(0)` в левой панели → `BizGenSelectedActionEvent.publish` →
    * `ActionResultPreviewComponent` (правая панель) обновляет `previewEditor`.
    *
    * Доказывает: `OnePixelSplitter` композиция не нарушает event flow — событие выбора
@@ -90,7 +92,7 @@ internal class AppSettingsComponentUITest : RuBizGenSettingsUITest() {
       val actionList = list { byType(JList::class.java) }
 
       // Выбор генератора в левой панели
-      actionList.clickItemAtIndex(0)
+      actionList.selectRow(0)
 
       // Preview рендерится в правой панели — доказывает, что splitter не нарушает event flow
       waitOneContainsText(
@@ -118,12 +120,12 @@ internal class AppSettingsComponentUITest : RuBizGenSettingsUITest() {
     workWithRuBizGenSettings("rightPanelStacking", projectDir) {
       // Правая панель верх: переключение notification radio
       val hintRadio = radioButtonByVisibleText("Всплывающее окно")
-      hintRadio.click()
+      hintRadio.clickOnEdt()
       hintRadio.shouldBe("HINT radio should be selected after click in right panel") { isSelected }
 
       // Левая панель: выбор генератора
       val actionList = list { byType(JList::class.java) }
-      actionList.clickItemAtIndex(0)
+      actionList.selectRow(0)
 
       // Правая панель низ: preview рендерится — доказывает, что FormBuilder stacking не interferes
       waitOneContainsText(
