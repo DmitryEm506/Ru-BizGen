@@ -5,6 +5,7 @@ plugins {
 }
 
 val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
+val dokkaRevision = providers.gradleProperty("dokkaRevision").orNull
 
 dokka {
   moduleName.set(project.name)
@@ -17,10 +18,14 @@ dokka {
 
     documentedVisibilities(VisibilityModifier.Public, VisibilityModifier.Protected)
 
-    sourceLink {
-      localDirectory.set(file("src/main/kotlin"))
-      remoteUrl("https://github.com/DmitryEm506/Ru-BizGen/blob/dev/${project.name}/src/main/kotlin")
-      remoteLineSuffix.set("#L")
+    // Общий корень сохраняет и main/kotlin, и jmh/kotlin в адресе исходника.
+    dokkaRevision?.let { revision ->
+      require(revision.matches(Regex("[0-9a-f]{40}"))) { "Для dokkaRevision нужен полный SHA коммита" }
+      sourceLink {
+        localDirectory.set(file("src"))
+        remoteUrl("https://github.com/DmitryEm506/Ru-BizGen/blob/$revision/${project.name}/src")
+        remoteLineSuffix.set("#L")
+      }
     }
   }
 

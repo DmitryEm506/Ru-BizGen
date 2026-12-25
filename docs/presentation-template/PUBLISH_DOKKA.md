@@ -11,7 +11,7 @@
 | 1. Идея | Человек | Тема презентации |
 | 2. Контент | Человек + ИИ | Совместно заполняется `docs/presentations/<slug>/outline.md` |
 | 3. HTML | ИИ | `docs/presentations/<slug>/index.html` по `TEMPLATE.md` |
-| 4. Публикация | Автомат | `syncDocsToDokka` копирует слайды и обновляет манифест Guides; `docs.yml` деплоит Pages |
+| 4. Публикация | Автомат | `syncDocsToDokka` копирует слайды и обновляет манифест Guides. `docs.yml` публикует `main` на Pages и сохраняет архив `dev` в Actions |
 
 Человек участвует только в шаге 2 (и ревью HTML при необходимости).
 Шаги 3–4 не требуют правок `header.ftl`, footer или Module.md на каждую тему:
@@ -74,6 +74,15 @@ build/dokka/html/images/
 
 ## 5. Навигация Dokka
 
+При push и ручном запуске `docs.yml` выбирает канал по полному имени ветки.
+Только актуальная `main` обновляет стабильный сайт. Для проверки `dev` скачайте
+`dokka-dev-<SHA>` из [запуска Actions](https://github.com/DmitryEm506/Ru-BizGen/actions/workflows/docs.yml?query=branch%3Adev).
+Другие ветки и теги при ручном запуске проходят только проверку сборки.
+
+Из каталога с распакованным `index.html` или из `build/dokka/html` запустите
+`python -m http.server 8000 --bind 127.0.0.1`. Откройте [сайт](http://127.0.0.1:8000/)
+и проверьте меню Guides. Для загрузки `guides.json` через `fetch` нужен HTTP.
+
 | Место | Содержимое |
 |---|---|
 | Guides | Автосписок презентаций из `guides.json` |
@@ -109,4 +118,4 @@ build/dokka/html/images/
 | `PUBLISH_DOKKA.md` | Этот контракт |
 | `ru-bizgen.dokka-root-convention` | `syncDocsToDokka`, Guides JSON, footer/Dokka HTML |
 | `.config/dokka/templates/includes/header.ftl` | Рендер Guides из JSON |
-| `.github/workflows/docs.yml` | Deploy Pages |
+| `.github/workflows/docs.yml` | Стабильная публикация `main` и архив `dev` |

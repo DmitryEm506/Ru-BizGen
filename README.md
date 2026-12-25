@@ -17,10 +17,25 @@
 </p>
 
 <p align="center">
-    <a href="https://dmitryem506.github.io/Ru-BizGen/images/kover/index.html">Отчёт Kover</a>
-    показывает покрытие ядра, плагина и MCP-сервера быстрыми тестами.
+    Стабильная версия из <code>main</code> ·
+    <a href="https://dmitryem506.github.io/Ru-BizGen/">Документация Dokka</a> ·
+    <a href="https://dmitryem506.github.io/Ru-BizGen/images/kover/index.html">Отчёт Kover</a><br />
+    Отчёт показывает покрытие ядра, плагина и MCP-сервера быстрыми тестами.
     UI плагина и классы интеграционных тестов исключены.
 </p>
+
+<details>
+<summary>Как посмотреть документацию из dev</summary>
+
+1. Войдите в GitHub и откройте [запуски документации для dev](https://github.com/DmitryEm506/Ru-BizGen/actions/workflows/docs.yml?query=branch%3Adev).
+2. Выберите успешный запуск для нужного коммита. В разделе **Artifacts** скачайте `dokka-dev-<SHA>` и распакуйте ZIP в пустую папку.
+3. В папке с корневым `index.html` выполните `python -m http.server 8000 --bind 127.0.0.1`.
+4. Откройте [локальную документацию](http://127.0.0.1:8000/). В меню **Guides** доступны презентации, в **Code Coverage** — отчёт Kover.
+
+Меню Guides загружает список презентаций по HTTP. При открытии HTML двойным щелчком браузер может заблокировать запрос.
+Чтобы остановить сервер, нажмите `Ctrl+C` в терминале.
+
+</details>
 
 # Генератор российских (и не только) тестовых данных
 

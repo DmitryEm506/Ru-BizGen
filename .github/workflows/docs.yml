@@ -9,19 +9,26 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
-  dokka:
-    name: Generate & Deploy Dokka
+  build:
     runs-on: ubuntu-latest
+    outputs:
+      channel: ${{ steps.channel.outputs.channel }}
+      revision: ${{ steps.docs.outputs.revision }}
 
     steps:
+      - name: Выбрать канал документации
+        id: channel
+        shell: bash
+        run: |
+          case "$GITHUB_REF" in
+            refs/heads/main) channel=pages ;;
+            refs/heads/dev) channel=preview ;;
+            *) channel=check ;;
+          esac
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+
       - name: Checkout
         uses: actions/checkout@v7
 
@@ -37,13 +44,57 @@ jobs:
       - name: Gradle cache
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Generate Dokka HTML
-        run: ./gradlew dokkaGenerateHtml --no-daemon
+      - name: Собрать и проверить документацию
+        id: docs
+        run: python3 .github/scripts/build_dokka.py
+
+      - name: Сохранить документацию dev
+        if: steps.channel.outputs.channel == 'preview'
+        uses: actions/upload-artifact@v7
+        with:
+          name: dokka-dev-${{ steps.docs.outputs.revision }}
+          path: build/dokka/html
+          if-no-files-found: error
 
       - name: Upload Pages artifact
+        if: steps.channel.outputs.channel == 'pages'
         uses: actions/upload-pages-artifact@v5
         with:
-          path: ${{ github.workspace }}/build/dokka/html
+          path: build/dokka/html
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.channel == 'pages'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment: github-pages
+    concurrency:
+      group: dokka-pages
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - name: Сверить ревизию с текущей веткой main
+        id: current
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILT_SHA: ${{ needs.build.outputs.revision }}
+        run: |
+          set -euo pipefail
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if ! [[ "$main_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "GitHub не вернул SHA ветки main" >&2
+            exit 1
+          fi
+          if [[ "$main_sha" == "$BUILT_SHA" ]]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Публикация $BUILT_SHA пропущена. Текущий коммит main — $main_sha." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Deploy to GitHub Pages
+        if: steps.current.outputs.publish == 'true'
         uses: actions/deploy-pages@v5

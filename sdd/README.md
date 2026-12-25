@@ -62,7 +62,13 @@
 
 [Требования к ФИО](specs/personal-names/spec.md) · [Требования к MRZ](specs/passport-mrz/spec.md) · [Решение](changes/archive/2026-12-23-align-passport-mrz/design.md) · [Схема](changes/archive/2026-12-23-align-passport-mrz/infographic.md) · [Задачи](changes/archive/2026-12-23-align-passport-mrz/tasks.md)
 
-Далее по плану — **12 · `clarify-generator-contracts`**. В последнем столбце таблиц указаны только содержательные зависимости.
+**14 · [Разделение публикаций Dokka](changes/archive/2026-12-24-separate-dokka-publications/proposal.md).** Изменение архивировано 24.12.2026. [Ревью](changes/archive/2026-12-24-separate-dokka-publications/review.md) пройдено с первого раунда без замечаний. В новой конфигурации только `main` обновляет стабильный сайт. Для `dev` сохраняется архив `dokka-dev-<SHA>`. Ссылки на исходники ведут к коммиту сборки.
+
+Локально проверены 520 ссылок в каждой из двух ревизий и просмотр распакованного архива по HTTP. После перехода обеих веток остаются [четыре проверки на GitHub](changes/archive/2026-12-24-separate-dokka-publications/tasks.md#сценарии-для-проверки-на-стенде).
+
+[Действующие требования](specs/dokka-publication/spec.md) · [Решение](changes/archive/2026-12-24-separate-dokka-publications/design.md) · [Схема](changes/archive/2026-12-24-separate-dokka-publications/infographic.md) · [Задачи](changes/archive/2026-12-24-separate-dokka-publications/tasks.md) · [Локальные проверки](changes/archive/2026-12-24-separate-dokka-publications/verification.md)
+
+В последнем столбце таблиц указаны только содержательные зависимости.
 
 Активные предложения и дельты требований лежат в `sdd/changes/<id>/`. После согласования идут проектирование, задачи, реализация, ревью и архивация. При архивации принятые требования попадают в `sdd/specs/<capability>/spec.md`, материалы изменения — в `sdd/changes/archive/`. План служит указателем. Новое поведение фиксируется в требованиях каждого изменения.
 
@@ -98,7 +104,7 @@
 | № | Аудит | Изменение | Что проверить перед закрытием | Зависит от |
 |---|---|---|---|---|
 | 13 | 13 | `verify-plugin-settings` | Проверить регистрацию persistent-сервиса, сохранение настроек и имён после перезапуска до удаления возможного дубля. Проверить группу BELL и переименованные действия. Потеря настроек пока не подтверждена. | — |
-| 14 | 13 | `separate-dokka-publications` | Согласовать канал стабильной документации. Исключить перезапись main из dev, привязать ссылки исходников к ревизии сборки. | — |
+| 14 | 13 | [`separate-dokka-publications`](changes/archive/2026-12-24-separate-dokka-publications/proposal.md) | Сверить сайт `main`, архив `dev`, права ручного запуска и стабильность сайта после завершения `dev` по [сценариям](changes/archive/2026-12-24-separate-dokka-publications/tasks.md#сценарии-для-проверки-на-стенде). | — |
 | 15 | 13 | `maintain-release-checks` | Сверить версии в README и AGENTS.md с каталогом, прекратить отслеживание генерируемых lock-файлов. Проверить чистоту Git после сборки, актуальность LATEST_IDE и верификацию собранного ZIP по границам диапазона. | — |
 
 ## 5. Связанные реквизиты

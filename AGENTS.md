@@ -57,8 +57,10 @@ python ru-bizgen-mcp/src/test/python/test_compose.py  # проверка кон�
 ./gradlew :ru-bizgen-perf:jmh
 ./gradlew :ru-bizgen-perf:jmhMarkdownReport
 
-# Документация (Dokka HTML -> build/dokka/html, деплоится на GitHub Pages)
+# Документация в build/dokka/html без внешних ссылок на исходники
 ./gradlew dokkaGenerateHtml
+# Для исходников текущего коммита со ссылками на GitHub
+./gradlew dokkaGenerateHtml -PdokkaRevision="$(git rev-parse HEAD)"
 ```
 
 `-PrunDistanceFinderTests` и `-PrunIntegrationTests` дублируются system property (`-DrunDistanceFinderTests=true`,
@@ -376,7 +378,7 @@ MCP-сервер на базе **MCP Kotlin SDK 0.16.0** + **Ktor 3.6.0 / Netty*
 | `ci-dev.yml`         | push/PR → dev       | `check` (fast tests) + `buildPlugin` + coverage artifact                 |
 | `ci-all.yml`         | `workflow_dispatch` | Тесты дистанций, быстрые тесты со сводным покрытием, `buildPlugin`, `verifyPlugin` и Dokka |
 | `ci-integration.yml` | ночной/schedule     | UI integration-тесты (`-PrunIntegrationTests`): IDE Starter + Driver SDK |
-| `docs.yml`           | push → main/dev     | Dokka HTML → GitHub Pages                                                |
+| `docs.yml`           | push → main/dev, `workflow_dispatch` | `main` → GitHub Pages, `dev` → архив `dokka-dev-<SHA>`, остальные ref → только проверка |
 | `auto-label.yml`     | PR                  | Авто-лейблинг через labeler                                              |
 
 **Dependabot:** `minor-and-major` group для Gradle deps и GitHub Actions.
@@ -408,8 +410,11 @@ intellij-repository.
   в `build/reports/kover/html`. Исключены UI-пакет `ru.eda.plgn.bizgen.plugin.ui` и source set `integrationTest` плагина.
   В `ci-dev`, `ci-main` и `ci-all` сводный отчёт строится с быстрыми тестами и выгружается как `kover-html-report`.
   Для проверки скачанного архива откройте корневой `index.html` и страницы классов всех трёх модулей. Dokka копирует сводный HTML в `images/kover/`.
-- **Dokka 2.2.0** — HTML-документация с source links на GitHub, деплой на GitHub Pages; Guides: презентации ArchUnit и Gradle
-  (`docs/presentations/`)
+- **Dokka 2.2.0** — `docs.yml` и `ci-all.yml` вызывают `.github/scripts/build_dokka.py`. Сценарий сверяет коммит события с HEAD,
+  передаёт полный SHA в `dokkaRevision` и проверяет ссылки на код, Kover и Guides. Общий корень ссылок `src` сохраняет пути JMH.
+  Только `deploy` для `refs/heads/main` получает права на публикацию и сверяет SHA с текущей `main` внутри очереди `dokka-pages`.
+  Предварительную сборку `dev` открывайте по HTTP из распакованного архива по [инструкции](README.md).
+  Презентации ArchUnit и Gradle находятся в `docs/presentations/`.
 - **KDoc** — все публичные API задокументированы на русском
 - **JetBrains Verified** — плагин верифицирован, плагин-подпись через environment variables
 
