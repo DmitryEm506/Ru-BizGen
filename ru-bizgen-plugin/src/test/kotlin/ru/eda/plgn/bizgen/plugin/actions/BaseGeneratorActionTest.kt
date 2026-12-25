@@ -31,6 +31,8 @@ import ru.eda.plgn.bizgen.core.generator_info.GeneratorCategory
 import ru.eda.plgn.bizgen.plugin.BaseIdeaTest
 import ru.eda.plgn.bizgen.plugin.notification.NotificationCtx
 import ru.eda.plgn.bizgen.plugin.notification.NotificationService
+import ru.eda.plgn.bizgen.plugin.notification.NotificationServiceImpl
+import ru.eda.plgn.bizgen.plugin.notification.recordNotifications
 import ru.eda.plgn.bizgen.plugin.settings.BizGenAppSettingsRepository
 import ru.eda.plgn.bizgen.plugin.settings.model.BizGenAppSettings
 import java.awt.datatransfer.DataFlavor
@@ -139,8 +141,37 @@ internal class BaseGeneratorActionTest : BaseIdeaTest(openProject = true) {
   }
 
   @Test
+  @DisplayName("Заголовок уведомления следует за именем действия при переименовании и сбросе")
+  fun notificationName() {
+    val generator = action { GeneratorResultWithEscape(uuid) }
+    for (name in listOf(generator.name, "Код заявки", generator.name, " ")) {
+      generator.templatePresentation.text = name
+      callAction(action = generator)
+    }
+    assertEquals(
+      listOf("Проверка", "Код заявки", "Проверка", "Проверка").map { NotificationCtx.ActionInfo("test", it) },
+      notifications.received.map { it.actionInfo },
+    )
+  }
+
+  @Test
+  @DisplayName("BELL передаёт полный адрес один раз после вставки в две позиции")
+  fun bellForAllCarets(@TestDisposable disposable: Disposable) {
+    settings.notificationMode = BizGenAppSettings.BizGenNotificationMode.BELL
+    replaceServiceInApp<NotificationService>(NotificationServiceImpl(), disposable)
+    val events = project.messageBus.recordNotifications(disposable)
+    val address = "123456, Московская область, городской округ Балашиха, город Балашиха, улица Солнечная, дом 12, корпус 4, квартира 25"
+    prepareCarets()
+    callAction(action = action { GeneratorResultWithEscape(address) })
+    assertEquals("A\"$address\"D-E\"$address\"F", editor.document.text)
+    assertEquals(address, clipboard)
+    assertEquals("$address добавлен в буфер", events.single().content)
+  }
+
+  @Test
   @DisplayName("Отключённое копирование сохраняет маркер при успешной вставке")
   fun clipboardDisabled() {
+    settings.notificationMode = BizGenAppSettings.BizGenNotificationMode.BELL
     settings.insToClipboard = false
     setText("")
     callAction(action = action { GeneratorResultWithEscape(uuid) })
@@ -185,6 +216,7 @@ internal class BaseGeneratorActionTest : BaseIdeaTest(openProject = true) {
   @Test
   @DisplayName("Документ только для чтения сохраняет выделение и буфер")
   fun readOnlyDocument() {
+    settings.notificationMode = BizGenAppSettings.BizGenNotificationMode.BELL
     editor.document.setReadOnly(true)
     try {
       assertSelectionPreserved(editor)

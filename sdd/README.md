@@ -62,11 +62,31 @@
 
 [Требования к ФИО](specs/personal-names/spec.md) · [Требования к MRZ](specs/passport-mrz/spec.md) · [Решение](changes/archive/2026-12-23-align-passport-mrz/design.md) · [Схема](changes/archive/2026-12-23-align-passport-mrz/infographic.md) · [Задачи](changes/archive/2026-12-23-align-passport-mrz/tasks.md)
 
+[PR #152](https://github.com/DmitryEm506/Ru-BizGen/pull/152) включён в `dev` на ревизии `82b0ee0`.
+
+**12 · [Описания и примеры генераторов](changes/archive/2026-12-23-clarify-generator-contracts/proposal.md).** Изменение архивировано 23.12.2026. [Ревью](changes/archive/2026-12-23-clarify-generator-contracts/review.md) пройдено с первого раунда без замечаний. До исправления упали 8 из 1 443 адресных проверок на двух примерах геоданных и шести описаниях. После исправления все 1 443 прошли. Формат строк, имена, идентификаторы и ключи типов сохранены. Подсказки MCP, README, карточка плагина и обе версии политики конфиденциальности различают справочные и синтетические данные.
+
+В `check` прошли 7 582 проверки без ошибок и пропусков, включая обе локали и 12 тестов `McpHttpTest`. По HTTP проверены семь типов, полные пакеты из 246 стран и 100 кодов SWIFT-8. В ZIP от `buildPlugin` описание из `META-INF/plugin.xml` совпало с исходным HTML после удаления краевых пробелов и переводов строк. Алгоритмы генерации и UI не менялись, статистические и Driver-тесты не запускались. Актуальность банковских кодов и наличие филиалов не проверяются.
+
+[Действующие требования](specs/generator-contracts/spec.md) · [Решение](changes/archive/2026-12-23-clarify-generator-contracts/design.md) · [Схема](changes/archive/2026-12-23-clarify-generator-contracts/infographic.md) · [Задачи](changes/archive/2026-12-23-clarify-generator-contracts/tasks.md)
+
+[PR #154](https://github.com/DmitryEm506/Ru-BizGen/pull/154) включён в `dev` на ревизии `4f34e92`.
+
+**13 · [Сохранение настроек и уведомления BELL](changes/archive/2026-12-24-verify-plugin-settings/proposal.md).** Изменение архивировано 24.12.2026. [Ревью](changes/archive/2026-12-24-verify-plugin-settings/review.md) пройдено с первого раунда без замечаний. BELL использует имя действия из меню и группу Ru BizGen. При одной регистрации хранилища плагин читает прежний профиль и сохраняет последующие изменения. Потерю настроек в исходной версии воспроизвести не удалось.
+
+[Локальная проверка](changes/archive/2026-12-24-verify-plugin-settings/verification.md) охватила 7 568 быстрых тестов с учётом обеих локалей и 31 тест Driver без ошибок и пропусков. Перезапуск и обновление проверены на Windows 11 в IDEA IU-261.22158.277. Стендовая проверка не проводилась.
+
+[Действующие требования](specs/plugin-settings/spec.md) · [Решение](changes/archive/2026-12-24-verify-plugin-settings/design.md) · [Схема](changes/archive/2026-12-24-verify-plugin-settings/infographic.md) · [Задачи](changes/archive/2026-12-24-verify-plugin-settings/tasks.md)
+
+[PR #155](https://github.com/DmitryEm506/Ru-BizGen/pull/155) включён в `dev` на ревизии `1e8d44c`.
+
 **14 · [Разделение публикаций Dokka](changes/archive/2026-12-24-separate-dokka-publications/proposal.md).** Изменение архивировано 24.12.2026. [Ревью](changes/archive/2026-12-24-separate-dokka-publications/review.md) пройдено с первого раунда без замечаний. В новой конфигурации только `main` обновляет стабильный сайт. Для `dev` сохраняется архив `dokka-dev-<SHA>`. Ссылки на исходники ведут к коммиту сборки.
 
 Локально проверены 520 ссылок в каждой из двух ревизий и просмотр распакованного архива по HTTP. После перехода обеих веток остаются [четыре проверки на GitHub](changes/archive/2026-12-24-separate-dokka-publications/tasks.md#сценарии-для-проверки-на-стенде).
 
 [Действующие требования](specs/dokka-publication/spec.md) · [Решение](changes/archive/2026-12-24-separate-dokka-publications/design.md) · [Схема](changes/archive/2026-12-24-separate-dokka-publications/infographic.md) · [Задачи](changes/archive/2026-12-24-separate-dokka-publications/tasks.md) · [Локальные проверки](changes/archive/2026-12-24-separate-dokka-publications/verification.md)
+
+Далее по плану — **15 · `maintain-release-checks`**.
 
 В последнем столбце таблиц указаны только содержательные зависимости.
 
@@ -97,13 +117,13 @@
 | 09 | 6, 13 | [`replace-editor-selection`](changes/archive/2026-12-22-replace-editor-selection/proposal.md) | Проверить замену выделения и вставку одного значения во все позиции, общий Undo, закрытый редактор и read-only. В Driver-тесте отключённого копирования сначала дождаться вставки, затем проверить маркер буфера. | — |
 | 10 | 8 | [`verify-oktmo-directory`](changes/archive/2026-12-22-verify-oktmo-directory/proposal.md) | Выбрать и явно указать происхождение кодов и дату справочника. Разобрать Орёл и Березники, пять повторных ключей и тёзок из разных регионов. Сверить доступное число уникальных значений с MCP. | — |
 | 11 | 8 | [`align-passport-mrz`](changes/archive/2026-12-23-align-passport-mrz/proposal.md) | Объединить справочники ФИО и MRZ. Проверить 60 пар фамилий, 100 имён, три формата ФИО, обе части MRZ по 44 символа, пол, контрольные цифры и примеры. | — |
-| 12 | 8 | `clarify-generator-contracts` | Сверить примеры и формат реального ответа для страны, адреса, СНИЛС, MRZ, КПП. Отделить справочные коды SWIFT от случайных данных в описаниях и политике конфиденциальности. Сохранить совместимость строковых ответов. | — |
+| 12 | 8 | [`clarify-generator-contracts`](changes/archive/2026-12-23-clarify-generator-contracts/proposal.md) | Сверить примеры и формат реального ответа для страны, адреса, СНИЛС, MRZ, КПП. Отделить справочные коды SWIFT от случайных данных в описаниях и политике конфиденциальности. Сохранить совместимость строковых ответов. | — |
 
 ## 4. Сопровождение и выпуск
 
 | № | Аудит | Изменение | Что проверить перед закрытием | Зависит от |
 |---|---|---|---|---|
-| 13 | 13 | `verify-plugin-settings` | Проверить регистрацию persistent-сервиса, сохранение настроек и имён после перезапуска до удаления возможного дубля. Проверить группу BELL и переименованные действия. Потеря настроек пока не подтверждена. | — |
+| 13 | 13 | [`verify-plugin-settings`](changes/archive/2026-12-24-verify-plugin-settings/proposal.md) | Проверить сохранение настроек и имён при перезапуске до изменения регистрации хранилища и после него. Проверить группу BELL и имя действия после переименования и сброса. | — |
 | 14 | 13 | [`separate-dokka-publications`](changes/archive/2026-12-24-separate-dokka-publications/proposal.md) | Сверить сайт `main`, архив `dev`, права ручного запуска и стабильность сайта после завершения `dev` по [сценариям](changes/archive/2026-12-24-separate-dokka-publications/tasks.md#сценарии-для-проверки-на-стенде). | — |
 | 15 | 13 | `maintain-release-checks` | Сверить версии в README и AGENTS.md с каталогом, прекратить отслеживание генерируемых lock-файлов. Проверить чистоту Git после сборки, актуальность LATEST_IDE и верификацию собранного ZIP по границам диапазона. | — |
 

@@ -14,6 +14,9 @@ class AddressGeneratorInfo : GeneratorStrInfo(
   name = "Адрес (индекс, регион, город и тд)",
   generator = AddressGenerator(),
   category = GeneratorCategory.GEO,
-  detailedDescription = "Почтовый адрес (индекс, регион, город, район, улица, дом, корпус, квартира, абонентский ящик). Все поля заполняются случайно.",
-  example = "125009, Москва, ул. Тверская, д. 7, кв. 15",
+  detailedDescription = "Синтетический адрес в одной строке Address(...). Названия записаны латиницей. " +
+    "Поле fullAddress объединяет части адреса, этаж указан отдельно в поле floor.",
+  example = "Address(zipCode=001234, region=REPUBLIC OF TATARSTAN, city=KAZAN, district=CENTRAL, street=MIRA, " +
+    "houseNum=7, building=BLOCK A, floor=2, apartment=15, postOfficeBox=P.O. BOX 9, " +
+    "fullAddress=001234, REPUBLIC OF TATARSTAN, KAZAN, CENTRAL DISTRICT, MIRA ST., BLD. 7, BLOCK A, APT. 15, P.O. BOX 9)",
 )

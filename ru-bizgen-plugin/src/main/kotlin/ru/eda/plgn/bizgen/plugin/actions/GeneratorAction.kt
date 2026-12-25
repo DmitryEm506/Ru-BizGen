@@ -98,7 +98,7 @@ abstract class BaseGeneratorAction<T : Any>(
     return NotificationCtx(
       actionInfo = NotificationCtx.ActionInfo(
         id = this.id,
-        name = this.name,
+        name = templatePresentation.text?.takeIf { it.isNotBlank() } ?: name,
       ),
       editor = editor,
       result = result,

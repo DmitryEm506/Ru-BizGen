@@ -165,7 +165,7 @@ class AddressGenerator : GeneratorStr {
      * @property building здание
      * @property floor этаж
      * @property apartment номер квартиры
-     * @property postOfficeBox офис
+     * @property postOfficeBox абонентский ящик
      * @property fullAddress полный адрес
      */
     data class Address(

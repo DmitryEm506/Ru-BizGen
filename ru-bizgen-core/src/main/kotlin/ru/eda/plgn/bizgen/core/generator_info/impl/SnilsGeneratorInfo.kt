@@ -14,6 +14,7 @@ class SnilsGeneratorInfo : GeneratorStrInfo(
   name = "СНИЛС (11)",
   generator = SnilsGenerator(),
   category = GeneratorCategory.PERSONAL,
-  detailedDescription = "СНИЛС (11 символов в формате NNN-NNN-NNN NN). Контрольное число (последние 2 цифры) рассчитывается по алгоритму страхового номера.",
+  detailedDescription = "СНИЛС в формате XXX-XXX-XXX YY. Строка содержит 11 цифр и занимает 14 символов с учётом двух дефисов и пробела. " +
+    "Последние две цифры — контрольное число.",
   example = "337-212-737 58",
 )

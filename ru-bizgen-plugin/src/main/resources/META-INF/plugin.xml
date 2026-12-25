@@ -7,7 +7,7 @@
   <depends>com.intellij.modules.platform</depends>
 
   <extensions defaultExtensionNs="com.intellij">
-    <applicationService serviceImplementation="ru.eda.plgn.bizgen.plugin.settings.persistent.BizGenAppSettingsPersistent"/>
+    <notificationGroup id="Ru BizGen" displayType="NONE" isLogByDefault="true"/>
 
     <applicationService
       serviceInterface="ru.eda.plgn.bizgen.plugin.settings.BizGenAppSettingsRepository"

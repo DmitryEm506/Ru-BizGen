@@ -87,11 +87,17 @@ abstract class BaseUIIntegrationTest {
     }
   }
 
-  protected fun runIdea(testName: String, projectDir: Path, runTimeout: Duration = 2.minutes, block: Driver.() -> Unit): IDEStartResult {
-    return newContextWithPlugin(testName, projectDir)
+  /** Запускает IDE с отдельным профилем и установленным плагином. */
+  protected fun runIdea(testName: String, projectDir: Path, runTimeout: Duration = 3.minutes, block: Driver.() -> Unit): IDEStartResult {
+    return runIdea(newContextWithPlugin(testName, projectDir), runTimeout, block)
+  }
+
+  /** Запускает новый процесс с уже подготовленным профилем и дожидается его завершения. */
+  protected fun runIdea(context: IDETestContext, runTimeout: Duration = 3.minutes, block: Driver.() -> Unit): IDEStartResult {
+    return context
       .runIdeWithDriver(runTimeout = runTimeout)
       .useDriverAndCloseIde {
-        waitForIndicators(1.minutes)
+        waitForIndicators(minOf(2.minutes, runTimeout))
         block()
       }
   }
@@ -107,9 +113,10 @@ abstract class BaseUIIntegrationTest {
    *
    * @param testName имя тест-кейса (используется Starter'ом для логирования/артефактов)
    * @param projectDir директория проекта, открываемого в тестовой IDE
+   * @param archive архив для проверки прежней версии или текущая сборка по умолчанию
    * @return настроенный контекст с установленным плагином
    */
-  private fun newContextWithPlugin(testName: String, projectDir: Path): IDETestContext {
+  protected fun newContextWithPlugin(testName: String, projectDir: Path, archive: Path = resolvePluginArchivePath()): IDETestContext {
     val context = Starter.newContext(
       testName = testName,
       TestCase(IdeProductProvider.IU, projectInfo = LocalProjectInfo(projectDir)).withVersion(resolveTestIdeVersion()),
@@ -119,7 +126,7 @@ abstract class BaseUIIntegrationTest {
     // "already registered" -> StartupAbortedException: Fatal error initializing 'IdIndexImpl'.
     // pluginsDir лежит вне systemDir, поэтому установленный плагин не затрагивается.
     context.wipeSystemDir()
-    context.pluginConfigurator.installPluginFromPath(resolvePluginArchivePath())
+    context.pluginConfigurator.installPluginFromPath(archive)
     return context
   }
 

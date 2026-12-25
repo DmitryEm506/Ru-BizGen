@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import ru.eda.plgn.bizgen.plugin.base.finder_ext.clickOnEdt
 import ru.eda.plgn.bizgen.plugin.base.finder_ext.radioButtonByVisibleText
 import java.nio.file.Path
 import javax.swing.JCheckBox
@@ -41,12 +42,12 @@ internal class NotificationAndClipboardSettingsUITest : RuBizGenSettingsUITest()
       assertFalse(hintRadio.isSelected, "HINT radio should not be selected by default")
       assertFalse(bellRadio.isSelected, "BELL radio should not be selected by default")
 
-      hintRadio.click()
+      hintRadio.clickOnEdt()
       hintRadio.shouldBe("HINT radio should be selected after click") { isSelected }
       disableRadio.shouldBe("DISABLE radio should not be selected after HINT click") { !isSelected }
       bellRadio.shouldBe("BELL radio should not be selected after HINT click") { !isSelected }
 
-      bellRadio.click()
+      bellRadio.clickOnEdt()
       bellRadio.shouldBe("BELL radio should be selected after click") { isSelected }
       disableRadio.shouldBe("DISABLE radio should not be selected after HINT click") { !isSelected }
       hintRadio.shouldBe("HINT radio should not be selected after BELL click") { !isSelected }
@@ -60,10 +61,10 @@ internal class NotificationAndClipboardSettingsUITest : RuBizGenSettingsUITest()
 
       assertTrue(clipboardCheckbox.isSelected(), "Clipboard checkbox should be checked by default")
 
-      clipboardCheckbox.uncheck()
+      clipboardCheckbox.clickOnEdt()
       clipboardCheckbox.waitSelected(false)
 
-      clipboardCheckbox.check()
+      clipboardCheckbox.clickOnEdt()
       clipboardCheckbox.waitSelected(true)
     }
   }
@@ -78,11 +79,11 @@ internal class NotificationAndClipboardSettingsUITest : RuBizGenSettingsUITest()
       assertTrue(doubleQuoteRadio.isSelected, "Double quote radio should be selected by default")
       assertFalse(singleQuoteRadio.isSelected, "Single quote radio should not be selected by default")
 
-      singleQuoteRadio.click()
+      singleQuoteRadio.clickOnEdt()
       singleQuoteRadio.shouldBe("Single quote radio should be selected after click") { isSelected }
       doubleQuoteRadio.shouldBe("Double quote radio should not be selected after single quote click") { !isSelected }
 
-      noEscapeRadio.click()
+      noEscapeRadio.clickOnEdt()
       noEscapeRadio.shouldBe("No escape radio should be selected after click") { isSelected }
       singleQuoteRadio.shouldBe("Single quote radio should not be selected after no escape click") { !isSelected }
     }

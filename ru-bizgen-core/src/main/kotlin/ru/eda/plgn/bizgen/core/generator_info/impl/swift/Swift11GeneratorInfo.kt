@@ -14,6 +14,7 @@ class Swift11GeneratorInfo : GeneratorStrInfo(
   name = "SWIFT RU (11)",
   generator = Swift11RuGenerator(),
   category = GeneratorCategory.BANKING,
-  detailedDescription = "SWIFT-код банка (11 символов) — код банка с филиалом. Формат: 8-символьный код + 3-символьный код филиала.",
+  detailedDescription = "SWIFT-11 (11 символов) состоит из кода SWIFT-8 из встроенного списка и случайного суффикса от 001 до 999. " +
+    "Существование филиала не проверяется.",
   example = "NORDRUMM546",
 )

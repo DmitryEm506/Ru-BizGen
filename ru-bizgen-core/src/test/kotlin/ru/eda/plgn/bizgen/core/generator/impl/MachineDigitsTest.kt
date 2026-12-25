@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import ru.eda.plgn.bizgen.core.fixture.assertValidMrz
+import ru.eda.plgn.bizgen.core.fixture.assertValidSwift11
+import ru.eda.plgn.bizgen.core.fixture.shouldHaveValidSnilsChecksum
 import ru.eda.plgn.bizgen.core.generator.GeneratorStr
 import ru.eda.plgn.bizgen.core.utils.paddedDigits
 import java.util.Locale
@@ -53,10 +55,7 @@ internal class MachineDigitsTest {
   @Test
   fun swift11() {
     val codes = Swift8RuGenerator().distinctValues
-    Swift11RuGenerator().checkResult {
-      assertTrue(it.take(8) in codes, it)
-      assertTrue(it.drop(8).matches(Regex("[0-9]{3}")) && it.drop(8) != "000", it)
-    }
+    Swift11RuGenerator().checkResult { assertValidSwift11(it, codes) }
   }
 
   @Test

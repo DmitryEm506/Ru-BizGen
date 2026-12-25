@@ -12,8 +12,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import ru.eda.plgn.bizgen.plugin.base.finder_ext.clickOnEdt
 import ru.eda.plgn.bizgen.plugin.base.finder_ext.inplaceButtonByAccessibleName
 import ru.eda.plgn.bizgen.plugin.base.finder_ext.radioButtonByVisibleText
+import ru.eda.plgn.bizgen.plugin.base.finder_ext.selectRow
 import java.nio.file.Path
 import javax.swing.JList
 import kotlin.time.Duration.Companion.seconds
@@ -29,7 +31,7 @@ import kotlin.time.Duration.Companion.seconds
  *
  * Компонент `ActionResultPreviewComponent` находится в той же панели настроек, что и
  * [ru.eda.plgn.bizgen.plugin.ui.AppActionsSettingComponent], поэтому выбор генератора в списке
- * (clickItemAtIndex) триггерит публикацию события, которое обрабатывается preview-компонентом.
+ * вызывает публикацию события, которое обрабатывается компонентом предпросмотра.
  *
  * `dispose()` компонента (`= Unit`) и освобождение `previewEditor` через `Disposer` неявно верифицируются каждым тестом — при закрытии IDE
  * `disposeUIResources` → `Disposer.dispose` → `releaseEditor`. Отдельный UI-сценарий для `dispose` не требуется.
@@ -61,7 +63,7 @@ internal class ActionResultPreviewComponentUITest : RuBizGenSettingsUITest() {
     workWithRuBizGenSettings("previewRender", projectDir) {
       val actionList = list { byType(JList::class.java) }
 
-      actionList.clickItemAtIndex(0)
+      actionList.selectRow(0)
 
       // previewEditor рендерит результат: фиксированный префикс "Общая длина вставляемого текста"
       waitOneContainsText(
@@ -90,7 +92,7 @@ internal class ActionResultPreviewComponentUITest : RuBizGenSettingsUITest() {
         "No standalone numeric text should be present before selecting a generator"
       )
 
-      actionList.clickItemAtIndex(0)
+      actionList.selectRow(0)
 
       // После выбора uniqueDistanceLabel отображает uniqueDistance генератора (число)
       waitAnyTexts(
@@ -107,8 +109,7 @@ internal class ActionResultPreviewComponentUITest : RuBizGenSettingsUITest() {
       val actionList = list { byType(JList::class.java) }
       selectMode("Без обрамления")
       editor().shouldBe("До выбора генератора остаётся приглашение") { text == "Выберите генератор" }
-      val generators = driver.cast(actionList.component, PreviewListRef::class)
-      driver.withContext(OnDispatcher.EDT) { generators.setSelectedIndex(0) }
+      actionList.selectRow(0)
       actionList.shouldBe("Выбран UUID") { isSelectedIndex(0) }
       val uuid = waitForPreview("", UUID_PATTERN)
 
@@ -127,7 +128,7 @@ internal class ActionResultPreviewComponentUITest : RuBizGenSettingsUITest() {
       val generate = driver.cast(inplaceButtonByAccessibleName("Generate").component, GenerateButtonRef::class)
       driver.withContext(OnDispatcher.EDT) { generate.doClick() }
       waitForPreview("'", UUID_PATTERN)
-      driver.withContext(OnDispatcher.EDT) { generators.setSelectedIndex(1) }
+      actionList.selectRow(1)
       actionList.shouldBe("Выбран расчётный счёт") { isSelectedIndex(1) }
       waitForPreview("'", Regex("[0-9]{20}"))
     }
@@ -135,8 +136,7 @@ internal class ActionResultPreviewComponentUITest : RuBizGenSettingsUITest() {
 
   private fun UiComponent.selectMode(label: String) {
     radioButtonByVisibleText(label).apply {
-      val button = driver.cast(component, PreviewRadioButtonRef::class)
-      driver.withContext(OnDispatcher.EDT) { button.doClick() }
+      clickOnEdt()
       shouldBe("Выбран режим $label") { isSelected }
     }
   }
@@ -158,18 +158,6 @@ internal class ActionResultPreviewComponentUITest : RuBizGenSettingsUITest() {
   private companion object {
     val UUID_PATTERN = Regex("[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
   }
-}
-
-/** Выбор в списке генераторов через Swing вызывает штатный слушатель выделения. */
-@Remote("javax.swing.JList")
-internal interface PreviewListRef {
-  fun setSelectedIndex(index: Int)
-}
-
-/** Нажатие переключателя в тестовой IDE без перемещения системного указателя. */
-@Remote("javax.swing.JRadioButton")
-internal interface PreviewRadioButtonRef {
-  fun doClick()
 }
 
 /** Нажатие Generate через обработчик кнопки предпросмотра. */

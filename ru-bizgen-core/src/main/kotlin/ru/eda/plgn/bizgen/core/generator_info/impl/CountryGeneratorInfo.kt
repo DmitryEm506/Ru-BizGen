@@ -14,6 +14,7 @@ class CountryGeneratorInfo : GeneratorStrInfo(
   name = "Страна (код, название рус+англ, alpha2, alpha3)",
   generator = CountryGenerator(),
   category = GeneratorCategory.GEO,
-  detailedDescription = "Страна (цифровой код, alpha2, alpha3, русское и английское наименование). Выбирается случайно из справочника.",
-  example = "Россия (RU, RUS, 643)",
+  detailedDescription = "Страна из встроенного справочника. Строка Country(...) содержит поля code, alpha2Code, alpha3Code, name, engName " +
+    "в указанном порядке. Цифровой код сохраняет ведущие нули. Названия даны на русском и английском языках.",
+  example = "Country(code=643, alpha2Code=RU, alpha3Code=RUS, name=РОССИЯ, engName=RUSSIA)",
 )

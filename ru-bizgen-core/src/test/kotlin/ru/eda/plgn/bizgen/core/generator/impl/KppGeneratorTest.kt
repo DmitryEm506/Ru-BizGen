@@ -1,9 +1,9 @@
 package ru.eda.plgn.bizgen.core.generator.impl
 
 import io.kotest.matchers.ints.shouldBeInRange
-import io.kotest.matchers.string.shouldHaveLength
-import io.kotest.matchers.string.shouldMatch
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.TestFactory
+import ru.eda.plgn.bizgen.core.fixture.assertValidKpp
 import ru.eda.plgn.bizgen.core.generator.GeneratorStrTest
 
 /**
@@ -14,10 +14,8 @@ import ru.eda.plgn.bizgen.core.generator.GeneratorStrTest
 internal class KppGeneratorTest : GeneratorStrTest(KppGenerator()) {
 
   @TestFactory
-  internal fun `Should generate a valid KPP format (9 digits)`() = testsOnDistanceToClipboard { kpp ->
-    kpp shouldHaveLength 9
-    kpp shouldMatch Regex("""^\d{9}$""")
-  }
+  @DisplayName("КПП состоит из девяти цифр")
+  fun kppFormat() = testsOnDistanceToClipboard(test = ::assertValidKpp)
 
   @TestFactory
   internal fun `Should generate a KPP with valid reason code (01-50)`() = testsOnDistanceToClipboard { kpp ->

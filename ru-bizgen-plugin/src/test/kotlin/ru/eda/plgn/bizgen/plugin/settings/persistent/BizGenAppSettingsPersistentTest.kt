@@ -28,6 +28,38 @@ internal class BizGenAppSettingsPersistentTest : BaseIdeaTest() {
   private val underTest = BizGenAppSettingsPersistent()
 
   @Test
+  @DisplayName("Профиль прежнего плагина восстанавливает общие настройки и действия по идентификаторам")
+  fun previousPlugin(@TestDisposable disposable: Disposable) {
+    val provider = replaceServiceInApp<GeneratorActionProvider>(GeneratorActionProviderImpl(), disposable)
+    val root = checkNotNull(javaClass.getResourceAsStream("/settings/previous-plugin.xml")).use { JDOMUtil.load(it) }
+    val component = root.getChildren("component").single()
+    assertEquals("Ru BizGen", component.getAttributeValue("name"))
+    underTest.loadState(XmlSerializer.deserialize(component, BizGenAppSettings::class.java))
+
+    val state = underTest.settings()
+    assertEquals(BizGenAppSettings.BizGenNotificationMode.BELL, state.notificationMode)
+    assertEquals(false, state.insToClipboard)
+    assertEquals("'", state.escapeChar)
+    val infos = provider.getInfos()
+    val actions = state.actualActions
+    assertEquals(infos.size, actions.size)
+    assertEquals(actions.size, actions.distinctBy { it.id }.size)
+    val byId = actions.associateBy { it.id }
+    assertEquals(infos.map { it.id }.toSet(), byId.keys)
+    val order = listOf(infos[1], infos[0]) + infos.drop(2)
+    order.forEachIndexed { index, info ->
+      val action = byId.getValue(info.id)
+      assertEquals(index, action.position, info.id)
+      assertEquals(index != 2, action.active, info.id)
+      assertEquals(if (index == 1) "Код заявки" else "", action.customName, info.id)
+      assertEquals(if (index == 1) "Код заявки" else info.name, action.description, info.id)
+    }
+    val uuid = provider.getAnActions().single { it.id == infos.first().id }
+    assertEquals("Код заявки", uuid.templatePresentation.text)
+    assertEquals("UUID как строка", infos.first().name)
+  }
+
+  @Test
   fun `Should return current state`() {
     val settings = BizGenAppSettings()
     underTest.settings = settings

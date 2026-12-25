@@ -14,9 +14,13 @@ Ru BizGen не собирает, не передаёт и не хранит ва
 счетов и карт, паспорта, ФИО, адреса, телефоны — вычисляются внутри процесса IDE из встроенных
 справочников и генератора случайных чисел. Обращений к внешним сервисам нет.
 
-**Данные для тестирования.** Совпадения синтетических персональных данных с данными реальных людей случайны.
-Коды ОКТМО выбираются локально из открытого справочника Росстата от 01.10.2026. В выборку входят все города
-раздела 2 и их муниципальные образования. Использовать результаты в промышленных системах нельзя.
+**Только для тестирования.** Синтетические персональные данные могут случайно совпасть с данными реальных людей.
+Использовать результаты в промышленных системах нельзя.
+
+**Справочные данные.** Плагин и MCP-сервер выбирают страны, коды ОКТМО и SWIFT-8 из встроенных справочников.
+Выборка ОКТМО из открытого справочника Росстата от 01.10.2026 охватывает все города раздела 2 и их муниципальные
+образования. Для SWIFT-11 к коду SWIFT-8 добавляются три случайные цифры от 001 до 999. Ru BizGen не проверяет
+актуальность банковского кода и существование филиала.
 
 **Сети нет.** В коде плагина (`ru-bizgen-plugin`) и ядра генерации (`ru-bizgen-core`) отсутствуют
 сетевые вызовы: ни HTTP-клиентов, ни сокетов, ни обращений к сервисам JetBrains или сторонним API.
@@ -91,8 +95,13 @@ and makes no network calls at all.
 numbers, passports, names, addresses, phone numbers — is computed inside the IDE process from bundled
 reference data and a random number generator. No external services are contacted.
 
-**The data is synthetic.** Values do not correspond to real people or organizations; any match with
-actual identifiers is coincidental. They must not be used in production systems.
+**For testing only.** Synthetic personal data may match a real person's details by chance.
+Do not use the results in production systems.
+
+**Reference data.** The plugin and MCP server select countries, OKTMO codes and SWIFT-8 codes from bundled lists.
+The OKTMO data comes from Rosstat's public directory dated October 1, 2026. It covers all cities in section 2
+and their municipalities. To generate SWIFT-11, Ru BizGen appends a random three-digit suffix from 001 to 999
+to a SWIFT-8 code. It does not check whether the bank code is current or the branch exists.
 
 **No network.** The plugin (`ru-bizgen-plugin`) and the generation core (`ru-bizgen-core`) contain no
 network calls: no HTTP clients, no sockets, no requests to JetBrains or third-party APIs.
