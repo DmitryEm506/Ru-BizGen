@@ -1,6 +1,7 @@
 package ru.eda.plgn.bizgen.plugin.settings
 
 import com.intellij.driver.client.Remote
+import com.intellij.driver.sdk.ui.components.elements.button
 import com.intellij.driver.sdk.ui.components.elements.dialog
 import com.intellij.driver.sdk.ui.components.elements.list
 import com.intellij.driver.sdk.ui.components.elements.textField
@@ -13,7 +14,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import ru.eda.plgn.bizgen.plugin.base.finder_ext.actionButtonByAccessibleNameAndPerform
-import java.awt.Point
+import ru.eda.plgn.bizgen.plugin.base.finder_ext.clickOnEdt
+import ru.eda.plgn.bizgen.plugin.base.finder_ext.selectRow
+import ru.eda.plgn.bizgen.plugin.base.finder_ext.toggleCheckbox
 import java.nio.file.Path
 import javax.swing.JList
 import javax.swing.JTextField
@@ -50,7 +53,7 @@ internal class AppActionsSettingUITest : RuBizGenSettingsUITest() {
     workWithRuBizGenSettings("selectionPreview", projectDir) {
       val actionList = list { byType(JList::class.java) }
 
-      actionList.clickItemAtIndex(0)
+      actionList.selectRow(0)
 
       waitOneText(
         "ActionID label should update after selecting a generator",
@@ -75,8 +78,7 @@ internal class AppActionsSettingUITest : RuBizGenSettingsUITest() {
       }
       val wasChecked = checkBoxList.isItemSelected(firstItem)
 
-      val bounds = actionList.getCellBounds(0)
-      actionList.clickItemAtIndex(0, Point(10, bounds.height / 2))
+      actionList.toggleCheckbox(0)
 
       waitFor("Checkbox state should toggle after click on checkbox area", 10.seconds) {
         checkBoxList.isItemSelected(firstItem) != wasChecked
@@ -92,7 +94,7 @@ internal class AppActionsSettingUITest : RuBizGenSettingsUITest() {
 
       assertTrue(itemsBefore.size >= 2, "Generator list should have at least 2 items")
 
-      actionList.clickItemAtIndex(1)
+      actionList.selectRow(1)
 
       actionButtonByAccessibleNameAndPerform("Up")
 
@@ -110,7 +112,7 @@ internal class AppActionsSettingUITest : RuBizGenSettingsUITest() {
 
       assertTrue(itemsBefore.size >= 2, "Generator list should have at least 2 items")
 
-      actionList.clickItemAtIndex(0)
+      actionList.selectRow(0)
 
       actionButtonByAccessibleNameAndPerform("Down")
 
@@ -126,7 +128,7 @@ internal class AppActionsSettingUITest : RuBizGenSettingsUITest() {
       settingsDialog {
         content {
           val actionList = list { byType(JList::class.java) }
-          actionList.clickItemAtIndex(0)
+          actionList.selectRow(0)
 
           actionButtonByAccessibleNameAndPerform("Rename")
         }
@@ -135,7 +137,7 @@ internal class AppActionsSettingUITest : RuBizGenSettingsUITest() {
       dialog(title = "Переименование генератора") {
         val inputField = textField { byType(JTextField::class.java) }
         inputField.text = "Test Renamed Generator"
-        okButton.click()
+        okButton.clickOnEdt()
       }
 
       settingsDialog {
@@ -159,7 +161,7 @@ internal class AppActionsSettingUITest : RuBizGenSettingsUITest() {
           val actionList = list { byType(JList::class.java) }
           originalName = actionList.items[0]
 
-          actionList.clickItemAtIndex(0)
+          actionList.selectRow(0)
 
           actionButtonByAccessibleNameAndPerform("Rename")
         }
@@ -168,7 +170,7 @@ internal class AppActionsSettingUITest : RuBizGenSettingsUITest() {
       dialog(title = "Переименование генератора") {
         val inputField = textField { byType(JTextField::class.java) }
         inputField.text = "Custom Name For Reset"
-        okButton.click()
+        okButton.clickOnEdt()
       }
 
       settingsDialog {
@@ -187,7 +189,7 @@ internal class AppActionsSettingUITest : RuBizGenSettingsUITest() {
       }
 
       dialog(title = "Сброс Настроек") {
-        pressButton("Yes")
+        button("Yes").clickOnEdt()
       }
 
       settingsDialog {
