@@ -14,6 +14,6 @@ class KppGeneratorInfo : GeneratorStrInfo(
   name = "КПП (9)",
   generator = KppGenerator(),
   category = GeneratorCategory.LEGAL,
-  detailedDescription = "КПП — код причины постановки на учёт (9 цифр). Первые 4 цифры совпадают с кодом налогового органа из ИНН.",
+  detailedDescription = "КПП — код причины постановки на учёт (9 цифр). Генерируется независимо от ИНН.",
   example = "516532600",
 )

@@ -137,10 +137,10 @@ private fun buildCategoryDescription(category: GeneratorCategory, categoryInfos:
     "${TypeKeyResolver.resolve(info)} — ${info.name}"
   }
 
-  return "Генерирует случайные тестовые (фейковые) данные категории «${category.title}». " +
+  return "Тестовые данные категории «${category.title}». " +
+      "В зависимости от типа Ru BizGen использует встроенные справочники, случайную генерацию или оба способа. " +
       "Доступные генераторы (параметр type): $generatorList. " +
-      "Параметр count (1..${ToolDispatcher.MAX_COUNT}, по умолчанию 1) задаёт количество значений. " +
-      "Все данные не относятся к реальным субъектам."
+      "Параметр count (1..${ToolDispatcher.MAX_COUNT}, по умолчанию 1) задаёт количество значений."
 }
 
 /** Строит JSON Schema для категорийного тулa: `type` (enum) + `count` (int). */
